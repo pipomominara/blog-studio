@@ -158,7 +158,7 @@ export const DEFAULT_SETTINGS = {
   coveredTopics: "",
   // 고객 프로필: 고객마다 바꾸는 값. 글쓰기·조사·사진 프롬프트에 자동으로 들어간다
   profile: {
-    appName: "블로그 스튜디오", logoText: "", accent: "#00a800",
+    appName: "블로그 스튜디오", logoText: "", accent: "#4d8dff",
     company: "", industry: "", products: "", audience: "", tone: "간결하고 직접적이며 전문적. 존댓말.",
     topics: "", avoid: "", tags: "", naverBlogId: "",
   },
@@ -383,4 +383,50 @@ export function findDuplicates(keyword, posts, requests = [], coveredTopics = ""
   String(coveredTopics).split("\n").filter(Boolean).forEach((t, i) => check(`기존주제${i + 1}`, "이미 다룬 주제", t));
   const seen = new Set();
   return hits.filter((h) => (seen.has(h.ref) ? false : seen.add(h.ref)));
+}
+
+
+// SEO 자체 점검 (네이버 공식 점수가 아니라, 검색 노출에 유리한 기본 요건을 항목별로 확인한 점수)
+export function seoCheck(p) {
+  const kw = String(p.keyword || "").split(",")[0].trim();
+  const nk = kw.replace(/\s+/g, "").toLowerCase();
+  const toks = kw.split(/\s+/).filter((t) => t.length >= 2);
+  const has = (s) => { if (!nk) return false; const n = String(s || "").replace(/\s+/g, "").toLowerCase(); return n.includes(nk) || (toks.length > 1 && toks.every((t) => n.includes(t.toLowerCase()))); };
+  const lines = String(p.body || "").split("\n").map((l) => l.trim());
+  const isImg = (l) => /^\[\[사진:[\w-]+\]\]$/.test(l);
+  const heads = lines.filter((l) => l.startsWith("## ")).map((l) => l.slice(3));
+  const paras = lines.filter((l) => l && !l.startsWith("## ") && !isImg(l));
+  const text = paras.map((l) => l.replace(/^[-•]\s+/, "")).join("\n");
+  const fh = lines.findIndex((l) => l.startsWith("## "));
+  const intro = (fh > 0 ? lines.slice(0, fh) : paras.slice(0, 2)).filter((l) => l && !isImg(l)).join(" ");
+  const flat = String(p.body || "").replace(/\s+/g, "").toLowerCase();
+  let kwCount = 0; if (nk) { let i = 0; while ((i = flat.indexOf(nk, i)) >= 0) { kwCount++; i += nk.length; } }
+  const sentences = text.split(/(?<=[.!?。])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 3);
+  const avgSent = sentences.length ? Math.round(sentences.reduce((a, s) => a + s.length, 0) / sentences.length) : 0;
+  const longParas = paras.filter((l) => l.length > 350).length;
+  const lists = lines.filter((l) => /^[-•]\s+/.test(l)).length;
+  const tags = (String(p.tags || "").match(/#[^\s#]+/g) || []).length;
+  const imgs = lines.filter(isImg).length;
+  const title = String(p.title || "");
+  const headsKw = heads.filter(has).length;
+  const len = text.length;
+  const C = [];
+  const add = (id, label, max, pts, tip) => C.push({ id, label, max, pts: Math.max(0, Math.min(max, pts)), ok: pts >= max, tip: pts >= max ? "" : tip });
+  const noKw = "핵심 키워드가 없습니다 (키워드 칸 첫 번째 단어 기준)";
+  add("title_kw", "제목에 핵심 키워드", 12, has(title) ? 12 : 0, nk ? `제목에 "${kw}"를 넣으세요` : noKw);
+  add("title_front", "키워드가 제목 앞부분에", 5, nk && has(title.slice(0, Math.max(15, kw.length + 4))) ? 5 : 0, "키워드를 제목 앞쪽(15자 이내)으로 옮기세요");
+  add("title_len", "제목 길이 20~45자", 5, title.length >= 20 && title.length <= 45 ? 5 : title.length >= 15 && title.length <= 55 ? 3 : 0, `지금 ${title.length}자입니다`);
+  add("intro_kw", "도입부에 핵심 키워드", 10, has(intro) ? 10 : 0, nk ? "첫 문단에 키워드를 자연스럽게 넣으세요" : noKw);
+  add("heads_kw", "소제목에 키워드 2곳 이상", 10, headsKw >= 2 ? 10 : headsKw === 1 ? 5 : 0, `지금 ${headsKw}곳입니다`);
+  add("heads_n", "소제목 4~8개", 10, heads.length >= 4 && heads.length <= 8 ? 10 : heads.length >= 3 && heads.length <= 10 ? 5 : 0, `지금 ${heads.length}개입니다`);
+  add("length", "본문 1,500자 이상 (2,000자 권장)", 10, len >= 2000 ? 10 : len >= 1500 ? 7 : len >= 1000 ? 3 : 0, `지금 약 ${len.toLocaleString("ko-KR")}자입니다`);
+  add("density", "키워드 반복 3~12회 (남용 없음)", 10, kwCount >= 3 && kwCount <= 12 ? 10 : (kwCount >= 1 && kwCount < 3) || (kwCount > 12 && kwCount <= 16) ? 5 : 0, `지금 ${kwCount}회입니다`);
+  add("readability", "문장이 짧고 읽기 쉬움 (평균 55자 이하)", 10, avgSent && avgSent <= 55 ? 10 : avgSent <= 70 ? 5 : 0, `평균 문장 길이 ${avgSent}자`);
+  add("paragraphs", "350자 넘는 긴 문단 없음", 5, longParas === 0 ? 5 : longParas === 1 ? 2 : 0, `긴 문단 ${longParas}개를 나누세요`);
+  add("lists", "목록으로 정리한 부분", 3, lists >= 2 ? 3 : lists === 1 ? 2 : 0, "핵심을 '- ' 목록으로 정리하세요");
+  add("tags", "태그 8~11개", 5, tags >= 8 && tags <= 11 ? 5 : tags >= 5 && tags <= 15 ? 3 : 0, `지금 ${tags}개입니다`);
+  add("images", "본문 사진 1장 이상", 3, imgs >= 1 ? 3 : 0, "본문 사진을 넣으세요 (직접 올리기·AI 생성)");
+  add("closing", "마무리 소제목", 2, /마무리|정리|결론|마치며|요약/.test(heads.at(-1) || "") ? 2 : 0, "마지막에 '## 마무리'를 두세요");
+  const score = C.reduce((a, c) => a + c.pts, 0);
+  return { score, keyword: kw, checks: C, stats: { len, kwCount, avgSent, heads: heads.length, tags, imgs } };
 }

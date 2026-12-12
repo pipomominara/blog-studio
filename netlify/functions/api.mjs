@@ -124,8 +124,12 @@ export default async (req) => {
     }
 
     if (route === "requests" && method === "POST") {
-      const type = body.type === "키워드" ? "키워드" : body.type === "자료" ? "자료" : "트렌드";
       const keyword = String(body.keyword || "").trim().slice(0, 100);
+      // 원클릭 생성: 주제가 있으면 키워드 글, 비어 있으면 트렌드 글. 옵션 4가지를 함께 받는다
+      const oneClick = body.oneClick === true;
+      const opts = oneClick ? { research: body.opts?.research !== false, keywords: body.opts?.keywords !== false, seo: body.opts?.seo !== false, structure: body.opts?.structure !== false } : null;
+      const type = oneClick ? (keyword ? "키워드" : "트렌드") : body.type === "키워드" ? "키워드" : body.type === "자료" ? "자료" : "트렌드";
+      if (oneClick && !keyword && !opts.research && !opts.keywords) return json({ error: "주제를 비워 두려면 '트렌드·웹 리서치'나 '키워드 분석' 중 하나는 켜 주세요" }, 400);
       const memo = String(body.memo || "").trim().slice(0, 500);
       let sourceIds = [], urls = [];
       if (type === "자료") {
@@ -145,7 +149,8 @@ export default async (req) => {
       const requestId = `R-${nowKST().replace(/[-: ]/g, "").slice(2)}-${crypto.randomBytes(2).toString("hex")}`;
       const r = { requestId, requestedAt: nowKST(), requester: who, type, keyword, memo, forced: !!body.force, state: "대기", postId: await nextPostId(), note: "",
         ...(type === "자료" ? { sourceIds, urls, webSearch: !!body.webSearch } : {}),
-        ...(type === "키워드" && typeof body.webSearch === "boolean" ? { webSearch: body.webSearch } : {}) };
+        ...(type === "키워드" && typeof body.webSearch === "boolean" ? { webSearch: body.webSearch } : {}),
+        ...(opts ? { opts, oneClick: true } : {}) };
       await setJSON(`requests/${requestId}`, r);
       const what = type === "트렌드" ? "트렌드 자동생성" : type === "자료" ? `자료 기반: 파일 ${sourceIds.length}개 · 링크 ${urls.length}개${keyword ? ` · 주제 ${keyword}` : ""}` : `키워드: ${keyword}${body.webSearch ? " (웹 검색 보완)" : ""}`;
       await logActivity(who, "글 요청", requestId, `${what}${body.force ? " (중복 경고 무시)" : ""}`);
@@ -163,6 +168,13 @@ export default async (req) => {
       return json({ ok: true });
     }
 
+    // 요청 하나의 진행 상황 (작업 진행 패널용)
+    if ((m = route.match(/^requests\/([\w-]+)$/)) && method === "GET") {
+      const r = await getJSON(`requests/${m[1]}`);
+      if (!r) return json({ error: "요청을 찾을 수 없습니다" }, 404);
+      const { costUsd, costs, ...rest } = r;
+      return json({ request: admin ? r : { ...rest, note: pubText(rest.note) } });
+    }
     if ((m = route.match(/^requests\/([\w-]+)\/(retry|dismiss|cancel)$/)) && method === "POST") {
       const r = await getJSON(`requests/${m[1]}`);
       if (!r) return json({ error: "요청을 찾을 수 없습니다" }, 404);

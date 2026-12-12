@@ -96,6 +96,83 @@ table.vol{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}tabl
 .up{color:#106b10}.down{color:var(--bad)}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:16px}.set .full{grid-column:1/-1}
 @media (max-width:820px){.req,.dgrid,.set,.srcgrid,.fmtgrid{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.tl-item{grid-template-columns:44px 1fr;}.tl-item .who,.tl-item .act{grid-column:2}header{padding:0 12px;gap:8px}header .me span{display:none}}
+/* ===== 프리미엄 다크 테마 (v2) ===== */
+:root{--bg:#0b1020;--panel:#121a2e;--panel2:#18223a;--ink:#e8ecf6;--muted:#8e98b3;--line:#253150;--accent:#4d8dff;--accent2:#8b5cf6;--blue:#7aa7ff;--ok:#34d399;--warn:#f59e0b;--bad:#f87171;--glow:0 0 0 1px rgba(77,141,255,.35),0 8px 30px rgba(77,141,255,.25)}
+body{background:radial-gradient(1200px 600px at 80% -10%,rgba(139,92,246,.12),transparent 60%),radial-gradient(900px 500px at -10% 10%,rgba(77,141,255,.10),transparent 60%),var(--bg);background-attachment:fixed}
+header{background:rgba(11,16,32,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header .logo{border-color:var(--accent);color:#fff}header nav button{color:var(--muted)}header nav button.on{color:#fff;border-bottom-color:var(--accent)}
+header .me{color:var(--muted)}header .me button{border-color:var(--line);color:var(--ink)}
+.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--line);transition:transform .12s,box-shadow .2s,background .2s}.btn:hover:not(:disabled){border-color:#3a4a73}
+.btn.accent{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#fff}.btn.accent:hover:not(:disabled){box-shadow:var(--glow)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}.btn.warn{background:var(--warn);border:0;color:#1a1200}
+.btn:active:not(:disabled){transform:scale(.97)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.02),transparent),var(--panel);border-color:var(--line);box-shadow:0 1px 0 rgba(255,255,255,.03) inset}
+input,textarea,select{background:#0e1527;border-color:var(--line);color:var(--ink)}input:focus,textarea:focus,select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(77,141,255,.18)}
+input::placeholder,textarea::placeholder{color:#5d6886}
+.drop{background:#0e1527}.drop.over{background:rgba(77,141,255,.08)}
+.tabs button{background:transparent;color:var(--muted);border-color:var(--line)}.tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.post{background:var(--panel);border-color:var(--line)}.post:hover{box-shadow:0 10px 30px rgba(0,0,0,.35);border-color:#34446b}
+.badge{color:#141414}.b-대기,.b-작성중{color:#5c4300}
+.dup{background:rgba(245,158,11,.10);border-color:rgba(245,158,11,.35);color:var(--ink)}
+table.list,.tl,.info,.memo,.ver{background:var(--panel);border-color:var(--line)}table.list th{background:var(--panel2)}table.list tr.click:hover td{background:var(--panel2)}
+.memo.claude{background:rgba(77,141,255,.08)}
+.preview{background:#fff;color:#141414}.preview a{color:#2563eb}
+.modal .in,.login{background:var(--panel);border:1px solid var(--line)}
+.diff{background:#0e1527}.diff .add{background:rgba(52,211,153,.18)}.diff .del{background:rgba(248,113,113,.18);color:#fca5a5}
+.seg button{background:transparent;color:var(--ink);border-color:var(--line)}.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.up{color:var(--ok)}.toast{background:var(--panel2);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+table.vol tr.pick td{background:rgba(77,141,255,.14)}
+.waitcard .mini{background:#0e1527}.spin{border-color:#34446b;border-top-color:var(--accent)}
+details.more{margin:0 0 22px}details.more>summary{cursor:pointer;color:var(--muted);font-size:13px;padding:6px 2px;list-style:none}details.more>summary::before{content:"▸ ";}details.more[open]>summary::before{content:"▾ "}
+/* 엔진 (원클릭 생성) */
+.engine{position:relative;border:1px solid var(--line);border-radius:18px;padding:28px 28px 22px;margin-bottom:18px;overflow:hidden;background:linear-gradient(135deg,rgba(77,141,255,.10),rgba(139,92,246,.08) 60%,transparent),var(--panel)}
+.engine::after{content:"";position:absolute;inset:-1px;border-radius:18px;pointer-events:none;background:linear-gradient(120deg,transparent 30%,rgba(77,141,255,.25),transparent 70%) border-box;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0);-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;border:1px solid transparent}
+.eng-kicker{font-size:11px;letter-spacing:.18em;color:var(--blue);font-weight:700}
+.engine h1{margin:6px 0 4px;font-size:26px;letter-spacing:-.02em}.engine>p{margin:0 0 18px;color:var(--muted);font-size:14px}
+.eng-input{display:flex;gap:10px}.eng-input input{flex:1;font-size:16px;padding:14px 16px;border-radius:12px}
+.btn-glow{border:0;border-radius:12px;padding:0 26px;font-weight:800;font-size:15px;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:var(--glow);letter-spacing:.02em;transition:transform .12s,filter .2s}
+.btn-glow:hover:not(:disabled){filter:brightness(1.1)}.btn-glow:active:not(:disabled){transform:scale(.96)}.btn-glow:disabled{opacity:.6}
+.eng-opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;color:var(--ink);background:rgba(255,255,255,.02);cursor:pointer;margin:0;user-select:none;transition:.15s}
+.chip input{display:none}.chip .box{width:16px;height:16px;border-radius:5px;border:1.5px solid #4a5a82;display:grid;place-items:center;font-size:11px;color:#fff;transition:.15s}
+.chip.on{border-color:rgba(77,141,255,.6);background:rgba(77,141,255,.10)}.chip.on .box{background:var(--accent);border-color:var(--accent)}.chip.on .box::after{content:"✓"}
+.chip.dis{opacity:.45;cursor:not-allowed}
+/* 작업 진행 오버레이 */
+.wf{position:fixed;inset:0;z-index:20;background:rgba(6,9,20,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:18px;animation:fadeIn .25s ease}
+.wf .in{width:min(1180px,100%);max-height:94vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.wf-head{display:flex;align-items:center;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+.wf-head h2{margin:0;font-size:16px;flex:1}.wf-head .sub b{color:var(--ink)}
+.wf-body{display:grid;grid-template-columns:330px 1fr;gap:18px;padding:18px 22px 24px}
+.wf-steps{display:flex;flex-direction:column;gap:10px;position:sticky;top:78px;align-self:start}
+.st{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:12px 14px;transition:border-color .3s,box-shadow .3s}
+.st .top{display:flex;align-items:center;gap:8px}.st .no{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.1em}.st .nm{font-weight:700;font-size:14px;flex:1}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;background:#1e2943;color:var(--muted)}
+.st.run{border-color:rgba(77,141,255,.6);box-shadow:var(--glow)}.st.run .pill{background:rgba(77,141,255,.18);color:var(--blue)}
+.st.done .pill{background:rgba(52,211,153,.15);color:var(--ok)}.st.fail .pill{background:rgba(248,113,113,.15);color:var(--bad)}.st.skip{opacity:.55}
+.st .dt{font-size:12px;color:var(--muted);margin-top:6px;min-height:16px}
+.bar{height:4px;border-radius:4px;background:#1e2943;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .6s ease}
+.st.run .bar i{width:40%;animation:indet 1.4s ease-in-out infinite}.st.done .bar i{width:100%}
+@keyframes indet{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.wf-main{display:flex;flex-direction:column;gap:14px;min-width:0}
+.pn{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px 18px;animation:rise .45s ease both}
+.pn h3{margin:0 0 10px;font-size:13px;letter-spacing:.08em;color:var(--blue)}.pn h3 span{color:var(--muted);letter-spacing:0;font-weight:400;margin-left:6px}
+.srcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.src{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:12px;background:var(--panel2);animation:rise .4s ease both;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.src a{color:var(--ink);text-decoration:none}
+.kwt{width:100%;border-collapse:collapse;font-size:13px}.kwt th{font-size:11px;color:var(--muted);font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}.kwt td{padding:7px 6px;border-bottom:1px solid rgba(37,49,80,.6)}
+.kwt td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.kwt .bw{width:28%}.kwt .bb{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width 1s ease}
+.kwt tr.pick td{background:rgba(77,141,255,.12)}.kwt tr.pick td:first-child{box-shadow:inset 3px 0 0 var(--accent)}.rec{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:1px 7px;margin-left:6px}
+.outline .tt{font-size:19px;font-weight:800;line-height:1.4;min-height:27px}.outline ol{margin:10px 0 0;padding-left:20px;color:var(--ink)}.outline li{margin:4px 0;animation:rise .35s ease both}
+.caret::after{content:"";display:inline-block;width:2px;height:1em;background:var(--accent);margin-left:2px;vertical-align:-2px;animation:blink 1s step-end infinite}@keyframes blink{50%{opacity:0}}
+.seo-wrap{display:flex;gap:18px;align-items:center}.ring{width:96px;height:96px;flex:none;position:relative}.ring svg{transform:rotate(-90deg)}.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-weight:800}
+.ring b small{font-size:11px;color:var(--muted);font-weight:500;margin-left:1px}.ring b{display:flex!important;align-items:center;justify-content:center}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12px;flex:1}.checks>div{line-height:1.45}.checks .sub{display:block;margin-left:16px}.checks .ok{color:var(--ok)}.checks .no{color:var(--warn)}
+.pipe{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.pipe .node{border:1px solid rgba(52,211,153,.4);background:rgba(52,211,153,.08);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:700;animation:rise .4s ease both}.pipe .node.skip{border-color:var(--line);background:transparent;color:var(--muted)}.pipe .arr{color:var(--muted)}
+.final{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}.final img{width:150px;border-radius:12px;display:block}
+.final h4{margin:0 0 6px;font-size:17px}.done-msg{font-size:22px;font-weight:800;margin:4px 0 2px;background:linear-gradient(90deg,#fff,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
+.seo-card .checks{grid-template-columns:1fr}
+@media (max-width:820px){.wf-body{grid-template-columns:1fr;padding:14px}.wf-steps{position:static}.wf-head{padding:12px 14px;flex-wrap:wrap}.wf-head h2{font-size:15px;flex:1 1 100%}.wf{padding:8px}.eng-input{flex-direction:column}.btn-glow{padding:13px}.final{grid-template-columns:1fr}.checks{grid-template-columns:1fr}.engine{padding:20px 16px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -120,6 +197,21 @@ table.vol{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}tabl
 <main>
   <!-- 대시보드 -->
   <section id="v-dash">
+    <section class="engine">
+      <div class="eng-kicker">AI CONTENT ENGINE</div>
+      <h1>트렌드에서 발행 준비 글까지, 한 번에.</h1>
+      <p>주제를 넣거나 비워 두고 버튼을 누르세요. 리서치 → 키워드 분석 → 글 작성 → SEO 점검이 자동으로 진행되고, 과정을 실시간으로 볼 수 있습니다.</p>
+      <div class="eng-input"><input id="engTopic" maxlength="100" placeholder="주제 또는 키워드 (비워 두면 트렌드에서 자동으로 찾습니다)"><button class="btn-glow" id="engGo">글 생성하기</button></div>
+      <div class="eng-opts">
+        <label class="chip on" data-opt="research"><input type="checkbox" checked><span class="box"></span>트렌드·웹 리서치</label>
+        <label class="chip on" data-opt="keywords"><input type="checkbox" checked><span class="box"></span>키워드 검색량 분석</label>
+        <label class="chip on" data-opt="seo"><input type="checkbox" checked><span class="box"></span>SEO 최적화</label>
+        <label class="chip on" data-opt="structure"><input type="checkbox" checked><span class="box"></span>구조 최적화</label>
+      </div>
+      <div class="sub" id="engNote" style="margin-top:10px"></div>
+      <div id="engDup" class="dup hidden"></div>
+    </section>
+    <details class="more"><summary>다른 방법으로 만들기 — 자료·링크로 생성, 상세 옵션</summary>
     <div class="req">
       <div class="card">
         <h2>트렌드 자동생성</h2>
@@ -155,6 +247,7 @@ table.vol{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}tabl
         <div id="lnkDup" class="dup hidden"></div>
       </div>
     </div>
+    </details>
     <div class="tabs" id="tabs"></div>
     <div class="grid" id="grid"></div>
   </section>
@@ -219,7 +312,7 @@ table.vol{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}tabl
         <h2>썸네일 배경</h2>
         <p>앱은 배경 위에 썸네일 문구를 직접 그립니다. 그래서 <b>문구가 없는 배경</b>을 올려야 글자가 겹치지 않습니다 (Canva 샘플에서 문구 4줄을 지운 뒤 1080×1080 PNG로 내려받기).</p>
         <div class="row" style="align-items:flex-start;gap:12px">
-          <div style="flex:1;min-width:120px"><div class="sub">올린 배경 원본</div><div id="bgRaw" class="sub" style="aspect-ratio:1;background:#eee center/cover;border-radius:10px;display:flex;align-items:center;justify-content:center">기본 배경 사용 중</div></div>
+          <div style="flex:1;min-width:120px"><div class="sub">올린 배경 원본</div><div id="bgRaw" class="sub" style="aspect-ratio:1;background:#0e1527 center/cover;border-radius:10px;display:flex;align-items:center;justify-content:center">기본 배경 사용 중</div></div>
           <div style="flex:1;min-width:120px"><div class="sub">적용 예시</div><canvas class="thumb" id="bgPreview" width="1080" height="1080"></canvas></div>
         </div>
         <div class="row" style="margin-top:10px"><input type="file" id="bgFile" accept="image/png,image/jpeg,image/webp"><button class="btn" id="bgUpload">올리기</button><button class="btn ghost" id="bgReset">기본 배경으로</button></div>
@@ -308,6 +401,7 @@ table.vol{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}tabl
 </div>
 
 <div id="drawer" class="drawer hidden"><div class="in" id="drawerIn"></div></div>
+<div id="wf" class="wf hidden"><div class="in" id="wfIn"></div></div>
 <div id="modal" class="modal hidden"><div class="in" id="modalIn"></div></div>
 <div id="toast" class="toast hidden"></div>
 
@@ -387,7 +481,7 @@ async function load() {
     state = await api("data"); state.loaded = true;
     if (state.role && state.role !== role) { role = state.role; try { localStorage.setItem("ubs_role", role); } catch {} applyRole(); }
     applyBrand(state.brand);
-    $("#kwVol").classList.toggle("hidden", !state.naver?.datalab);
+    $("#kwVol").classList.toggle("hidden", !state.naver?.datalab); engHint();
     if (first) $("#kwWeb").checked = !!state.keywordSearchDefault;
     bgCache.ver !== state.thumbBgVer && loadBg();
     renderDash(); if (view === "archive") renderArchive();
@@ -483,11 +577,11 @@ function renderDash() {
   $("#tabs").innerHTML = TABS.map((t) => `<button class="${t === tab ? "on" : ""}" data-t="${t}">${t}<span class="n">${count(t)}</span></button>`).join("");
   $$("#tabs button").forEach((b) => (b.onclick = () => { tab = b.dataset.t; renderDash(); }));
   const reqCards = (tab === "전체" || tab === "생성 중") ? pending.map((r) => `
-    <div class="post waitcard" ${r.state === "실패" ? 'style="border-color:#f2b8b8"' : ""}><div class="mini" ${r.state === "실패" ? 'style="background:#3a1414"' : ""}>${r.state === "실패" ? "생성 실패 — 사유 확인 후 다시 시도" : `<span><span class="spin"></span>${r.state === "작성중" ? "초안을 쓰는 중…" : "곧 시작합니다"}</span>`}</div>
+    <div class="post waitcard" ${r.state === "실패" ? 'style="border-color:#f2b8b8"' : ""}><div class="mini" ${r.state === "실패" ? 'style="background:#2a1220"' : ""}>${r.state === "실패" ? "생성 실패 — 사유 확인 후 다시 시도" : `<span><span class="spin"></span>${r.state === "작성중" ? "초안을 쓰는 중…" : "곧 시작합니다"}</span>`}</div>
       <div class="meta"><span class="badge b-${esc(r.state)}">${esc(r.state)}</span>
       <div class="t">${r.type === "키워드" ? "키워드: " + esc(r.keyword) : r.type === "자료" ? `${(r.sourceIds || []).length ? `자료: 파일 ${r.sourceIds.length}개` : `링크: ${(r.urls || []).length}개`}${r.keyword ? " · " + esc(r.keyword) : ""}` : "트렌드 자동생성"}</div>
       <div class="sub">${esc(r.postId)} · ${esc(r.requester)} · ${esc(r.requestedAt)}</div>${r.note ? `<div class="sub" style="color:${r.state === "실패" ? "var(--bad)" : "inherit"}">${esc(r.note)}</div>` : ""}
-      <div class="row">${r.state === "실패" || stuck(r) ? `<button class="btn sm ghost" data-retry="${esc(r.requestId)}">다시 시도</button>` : ""}<button class="btn sm ghost" data-dismiss="${esc(r.requestId)}">${r.state === "실패" ? "닫기" : "요청 취소"}</button></div>
+      <div class="row">${r.state === "실패" || stuck(r) ? `<button class="btn sm ghost" data-retry="${esc(r.requestId)}">다시 시도</button>` : ""}${r.state !== "실패" ? `<button class="btn sm accent" data-watch="${esc(r.requestId)}">진행 보기</button>` : ""}<button class="btn sm ghost" data-dismiss="${esc(r.requestId)}">${r.state === "실패" ? "닫기" : "요청 취소"}</button></div>
       ${stuck(r) ? `<div class="sub" style="color:var(--warn)">${r.state === "대기" ? "작업이 시작되지 않았습니다." : "20분 넘게 끝나지 않았습니다."} 다시 시도하거나 취소하세요.</div>` : ""}</div></div>`).join("") : "";
   const list = tab === "생성 중" ? [] : state.posts.filter((p) => tab === "전체" || p.status === tab);
   const postCards = list.map((p) => `
@@ -498,6 +592,7 @@ function renderDash() {
   $("#grid").innerHTML = reqCards + postCards || `<div class="empty">아직 글이 없습니다. 위에서 새 글을 요청해 보세요.</div>`;
   fillMinis();
   $$("#grid .post[data-id]").forEach((el) => (el.onclick = () => openPost(el.dataset.id)));
+  $$("[data-watch]").forEach((b) => (b.onclick = () => openWorkflow(b.dataset.watch)));
   $$("[data-retry]").forEach((b) => (b.onclick = async () => { try { const r = await api(`requests/${b.dataset.retry}/retry`, {}); toast((await startJob(r.job)) || "다시 시도합니다"); load(); } catch (e) { toast(e.message); } }));
   $$("[data-dismiss]").forEach((b) => (b.onclick = async () => { if (b.textContent === "요청 취소" && !confirm("이 요청을 취소할까요?")) return; try { await api(`requests/${b.dataset.dismiss}/dismiss`, {}); toast("요청을 정리했습니다"); load(); } catch (e) { toast(e.message); } }));
 }
@@ -715,6 +810,153 @@ function renderHistory() {
 }
 ["#hq", "#hp", "#ht", "#hf", "#he"].forEach((s) => $(s).addEventListener("input", renderHistory));
 $("#hReload").onclick = loadHistory;
+
+// SEO 자체 점검 (네이버 공식 점수가 아니라, 검색 노출에 유리한 기본 요건을 항목별로 확인한 점수)
+function seoCheck(p) {
+  const kw = String(p.keyword || "").split(",")[0].trim();
+  const nk = kw.replace(/\s+/g, "").toLowerCase();
+  const toks = kw.split(/\s+/).filter((t) => t.length >= 2);
+  const has = (s) => { if (!nk) return false; const n = String(s || "").replace(/\s+/g, "").toLowerCase(); return n.includes(nk) || (toks.length > 1 && toks.every((t) => n.includes(t.toLowerCase()))); };
+  const lines = String(p.body || "").split("\n").map((l) => l.trim());
+  const isImg = (l) => /^\[\[사진:[\w-]+\]\]$/.test(l);
+  const heads = lines.filter((l) => l.startsWith("## ")).map((l) => l.slice(3));
+  const paras = lines.filter((l) => l && !l.startsWith("## ") && !isImg(l));
+  const text = paras.map((l) => l.replace(/^[-•]\s+/, "")).join("\n");
+  const fh = lines.findIndex((l) => l.startsWith("## "));
+  const intro = (fh > 0 ? lines.slice(0, fh) : paras.slice(0, 2)).filter((l) => l && !isImg(l)).join(" ");
+  const flat = String(p.body || "").replace(/\s+/g, "").toLowerCase();
+  let kwCount = 0; if (nk) { let i = 0; while ((i = flat.indexOf(nk, i)) >= 0) { kwCount++; i += nk.length; } }
+  const sentences = text.split(/(?<=[.!?。])\s+|\n+/).map((s) => s.trim()).filter((s) => s.length > 3);
+  const avgSent = sentences.length ? Math.round(sentences.reduce((a, s) => a + s.length, 0) / sentences.length) : 0;
+  const longParas = paras.filter((l) => l.length > 350).length;
+  const lists = lines.filter((l) => /^[-•]\s+/.test(l)).length;
+  const tags = (String(p.tags || "").match(/#[^\s#]+/g) || []).length;
+  const imgs = lines.filter(isImg).length;
+  const title = String(p.title || "");
+  const headsKw = heads.filter(has).length;
+  const len = text.length;
+  const C = [];
+  const add = (id, label, max, pts, tip) => C.push({ id, label, max, pts: Math.max(0, Math.min(max, pts)), ok: pts >= max, tip: pts >= max ? "" : tip });
+  const noKw = "핵심 키워드가 없습니다 (키워드 칸 첫 번째 단어 기준)";
+  add("title_kw", "제목에 핵심 키워드", 12, has(title) ? 12 : 0, nk ? `제목에 "${kw}"를 넣으세요` : noKw);
+  add("title_front", "키워드가 제목 앞부분에", 5, nk && has(title.slice(0, Math.max(15, kw.length + 4))) ? 5 : 0, "키워드를 제목 앞쪽(15자 이내)으로 옮기세요");
+  add("title_len", "제목 길이 20~45자", 5, title.length >= 20 && title.length <= 45 ? 5 : title.length >= 15 && title.length <= 55 ? 3 : 0, `지금 ${title.length}자입니다`);
+  add("intro_kw", "도입부에 핵심 키워드", 10, has(intro) ? 10 : 0, nk ? "첫 문단에 키워드를 자연스럽게 넣으세요" : noKw);
+  add("heads_kw", "소제목에 키워드 2곳 이상", 10, headsKw >= 2 ? 10 : headsKw === 1 ? 5 : 0, `지금 ${headsKw}곳입니다`);
+  add("heads_n", "소제목 4~8개", 10, heads.length >= 4 && heads.length <= 8 ? 10 : heads.length >= 3 && heads.length <= 10 ? 5 : 0, `지금 ${heads.length}개입니다`);
+  add("length", "본문 1,500자 이상 (2,000자 권장)", 10, len >= 2000 ? 10 : len >= 1500 ? 7 : len >= 1000 ? 3 : 0, `지금 약 ${len.toLocaleString("ko-KR")}자입니다`);
+  add("density", "키워드 반복 3~12회 (남용 없음)", 10, kwCount >= 3 && kwCount <= 12 ? 10 : (kwCount >= 1 && kwCount < 3) || (kwCount > 12 && kwCount <= 16) ? 5 : 0, `지금 ${kwCount}회입니다`);
+  add("readability", "문장이 짧고 읽기 쉬움 (평균 55자 이하)", 10, avgSent && avgSent <= 55 ? 10 : avgSent <= 70 ? 5 : 0, `평균 문장 길이 ${avgSent}자`);
+  add("paragraphs", "350자 넘는 긴 문단 없음", 5, longParas === 0 ? 5 : longParas === 1 ? 2 : 0, `긴 문단 ${longParas}개를 나누세요`);
+  add("lists", "목록으로 정리한 부분", 3, lists >= 2 ? 3 : lists === 1 ? 2 : 0, "핵심을 '- ' 목록으로 정리하세요");
+  add("tags", "태그 8~11개", 5, tags >= 8 && tags <= 11 ? 5 : tags >= 5 && tags <= 15 ? 3 : 0, `지금 ${tags}개입니다`);
+  add("images", "본문 사진 1장 이상", 3, imgs >= 1 ? 3 : 0, "본문 사진을 넣으세요 (직접 올리기·AI 생성)");
+  add("closing", "마무리 소제목", 2, /마무리|정리|결론|마치며|요약/.test(heads.at(-1) || "") ? 2 : 0, "마지막에 '## 마무리'를 두세요");
+  const score = C.reduce((a, c) => a + c.pts, 0);
+  return { score, keyword: kw, checks: C, stats: { len, kwCount, avgSent, heads: heads.length, tags, imgs } };
+}
+
+// ---------- AI 콘텐츠 엔진 (원클릭 생성 + 작업 진행) ----------
+const engOpts = () => Object.fromEntries($$(".eng-opts .chip").map((c) => [c.dataset.opt, c.classList.contains("on")]));
+$$(".eng-opts .chip").forEach((c) => c.addEventListener("click", (e) => { e.preventDefault(); if (c.classList.contains("dis")) return toast("네이버 검색 데이터가 설정되지 않아 사용할 수 없습니다"); c.classList.toggle("on"); engHint(); }));
+function engHint() {
+  const nv = state.naver || {}, kwChip = $('.chip[data-opt="keywords"]');
+  if (kwChip) { kwChip.classList.toggle("dis", !nv.datalab); if (!nv.datalab) kwChip.classList.remove("on"); }
+  const o = engOpts(), topic = $("#engTopic").value.trim();
+  $("#engNote").textContent = topic ? `"${topic}"${o.keywords ? " 검색량·연관 검색어를 분석하고" : ""}${o.research ? " 최신 자료를 조사해" : ""} 글을 씁니다.` : o.keywords || o.research ? `주제를 비워 두면 ${o.keywords ? "검색량이 높고 상승 중인 키워드" : "최근 화제가 된 이슈"}에서 아직 다루지 않은 주제를 골라 씁니다.` : "주제를 비워 두려면 리서치나 키워드 분석 중 하나를 켜 주세요.";
+}
+$("#engTopic").addEventListener("input", engHint);
+$("#engTopic").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#engGo").click(); });
+async function engGenerate(force) {
+  const btn = $("#engGo"); btn.disabled = true; $("#engDup").classList.add("hidden");
+  try {
+    const r = await api("requests", { oneClick: true, keyword: $("#engTopic").value.trim(), opts: engOpts(), force: !!force });
+    if (r.status === 409) return showDup(r.duplicates, $("#engDup"), () => engGenerate(true));
+    const err = await startJob(r.job);
+    if (err) return toast(err);
+    $("#engTopic").value = ""; engHint(); load(); openWorkflow(r.requestId);
+  } catch (e) { toast(e.message); } finally { btn.disabled = false; }
+}
+$("#engGo").onclick = () => engGenerate(false);
+
+let wf = null; // { id, timer, shown:Set, req, post }
+function openWorkflow(id) {
+  closeWorkflow(true);
+  wf = { id, shown: new Set(), req: null, post: null, t0: Date.now() };
+  $("#wfIn").innerHTML = `<div class="wf-head"><h2>AI 콘텐츠 워크플로</h2><span class="sub" id="wfClock"></span><button class="btn ghost sm" id="wfClose">닫기 (작업은 계속됩니다)</button></div>
+    <div class="wf-body"><div class="wf-steps" id="wfSteps"><div class="sub"><span class="spin"></span>작업을 시작하는 중…</div></div><div class="wf-main" id="wfMain"></div></div>`;
+  $("#wf").classList.remove("hidden");
+  $("#wfClose").onclick = () => closeWorkflow();
+  pollWorkflow();
+}
+function closeWorkflow(silent) { if (wf) clearTimeout(wf.timer); wf = null; $("#wf").classList.add("hidden"); if (!silent) load(); }
+$("#wf").addEventListener("click", (e) => { if (e.target.id === "wf") closeWorkflow(); });
+async function pollWorkflow() {
+  if (!wf) return;
+  const me = wf;
+  try {
+    const { request } = await api(`requests/${me.id}`);
+    if (wf !== me) return;
+    me.req = request;
+    if (request.state === "완료" && !me.post) { try { me.post = (await api(`posts/${request.postId}`)).post; } catch {} }
+    renderWorkflow();
+    if (["완료", "실패", "취소"].includes(request.state)) { load(); return; }
+  } catch (e) { $("#wfClock").textContent = e.message; }
+  if (wf === me) me.timer = setTimeout(pollWorkflow, 2000);
+}
+const STATE_TXT = { wait: "대기", run: "진행 중", done: "완료", skip: "건너뜀", fail: "실패" };
+function countUp(el, to, ms = 900) {
+  const t0 = performance.now(); const fmt = (v) => Math.round(v).toLocaleString("ko-KR");
+  const tick = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function typeText(el, txt, cps = 38) {
+  return new Promise((ok) => { let i = 0; el.classList.add("caret"); const t = setInterval(() => { el.textContent = txt.slice(0, ++i); if (i >= txt.length) { clearInterval(t); el.classList.remove("caret"); ok(); } }, 1000 / cps); });
+}
+function ringSVG(score) {
+  const r = 42, c = 2 * Math.PI * r, col = score >= 80 ? "var(--ok)" : score >= 60 ? "var(--warn)" : "var(--bad)";
+  return `<svg width="96" height="96"><circle cx="48" cy="48" r="${r}" fill="none" stroke="#1e2943" stroke-width="8"/><circle class="arc" cx="48" cy="48" r="${r}" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c}" style="transition:stroke-dashoffset 1.2s ease" data-to="${c * (1 - score / 100)}"/></svg>`;
+}
+function animateRing(root) { const a = $(".arc", root); if (a) requestAnimationFrame(() => requestAnimationFrame(() => (a.style.strokeDashoffset = a.dataset.to))); }
+function checksHTML(checks) { return checks.map((c) => `<div class="${c.ok ? "ok" : "no"}" title="${esc(c.tip || "")}">${c.ok ? "✓" : "!"} <span style="color:var(--ink)">${esc(c.label)}</span>${c.ok ? "" : ` <span class="sub">${esc(c.tip)}</span>`}</div>`).join(""); }
+function renderWorkflow() {
+  const r = wf.req, pg = r.progress || {}, steps = pg.steps || [];
+  const secs = Math.round((Date.now() - wf.t0) / 1000);
+  $("#wfClock").innerHTML = r.state === "완료" ? `<b>완료</b> · ${esc(r.postId)}` : r.state === "실패" ? `<b style="color:var(--bad)">실패</b>` : `${esc(r.type === "트렌드" ? "트렌드 자동 선정" : `주제: ${r.keyword}`)} · <b>${secs}초</b> 경과 · 보통 1~3분`;
+  // 단계 카드
+  if (steps.length) $("#wfSteps").innerHTML = steps.map((st, i) => `<div class="st ${st.state}"><div class="top"><span class="no">STEP ${String(i + 1).padStart(2, "0")}</span><span class="pill">${STATE_TXT[st.state] || st.state}</span></div><div class="nm" style="margin-top:4px">${esc(st.label)}</div><div class="dt">${esc(st.detail || "")}</div><div class="bar"><i></i></div></div>`).join("");
+  const main = $("#wfMain");
+  const once = (key, html, after) => { if (wf.shown.has(key)) return null; wf.shown.add(key); const d = document.createElement("div"); d.className = "pn"; d.dataset.k = key; d.innerHTML = html; main.appendChild(d); after && after(d); return d; };
+  if (pg.keywords?.rows?.length) {
+    const rows = pg.keywords.rows, hv = pg.keywords.hasVolume, max = Math.max(...rows.map((x) => (hv ? x.volume || 0 : x.level || 0)), 1);
+    once("kw", `<h3>KEYWORD ANALYSIS<span>${hv ? "네이버 월 검색수(PC+모바일)" : "네이버 상대 검색량"} · 최근 8주 추세</span></h3>
+      <table class="kwt"><tr><th>키워드</th><th style="text-align:right">${hv ? "월 검색수" : "상대 검색량"}</th><th style="text-align:right">최근 2주</th><th>경쟁</th><th class="bw"></th></tr>
+      ${rows.map((x) => `<tr data-kw="${esc(x.keyword)}"><td>${esc(x.keyword)}</td><td class="n" data-to="${hv ? x.volume || 0 : x.level}">0</td><td class="n">${pctTxt(x.momentum)}</td><td class="sub">${esc(x.comp || "-")}</td><td class="bw"><div class="bb" data-w="${Math.round(((hv ? x.volume || 0 : x.level) / max) * 100)}"></div></td></tr>`).join("")}</table>`,
+      (d) => { $$("td[data-to]", d).forEach((td, i) => setTimeout(() => countUp(td, +td.dataset.to), i * 90)); requestAnimationFrame(() => requestAnimationFrame(() => $$(".bb", d).forEach((b) => (b.style.width = b.dataset.w + "%")))); });
+  }
+  if (pg.keywords?.chosen && !wf.shown.has("kwpick")) {
+    const d = main.querySelector('[data-k="kw"]');
+    if (d) { wf.shown.add("kwpick"); const tr = [...d.querySelectorAll("tr[data-kw]")].find((t) => t.dataset.kw.replace(/\s/g, "") === pg.keywords.chosen.replace(/\s/g, "")); if (tr) { tr.classList.add("pick"); tr.cells[0].insertAdjacentHTML("beforeend", `<span class="rec">추천 키워드</span>`); } }
+  }
+  if (pg.sources?.length) once("src", `<h3>TREND RESEARCH<span>${pg.sources.length}개 출처에서 근거 수집${pg.brief?.topic ? ` · 주제: ${esc(pg.brief.topic)}` : ""}</span></h3><div class="srcs">${pg.sources.map((x, i) => `<div class="src" style="animation-delay:${i * 70}ms"><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a></div>`).join("")}</div>`);
+  if (pg.outline) once("ol", `<h3>AI ARTICLE<span>제목과 구조</span></h3><div class="outline"><div class="tt"></div><ol></ol></div>`, async (d) => {
+    wf.olTitle = pg.outline.title; await typeText($(".tt", d), pg.outline.title || "");
+    for (const [i, h] of (pg.outline.heads || []).entries()) { await new Promise((ok) => setTimeout(ok, 160)); $("ol", d).insertAdjacentHTML("beforeend", `<li>${esc(h)}</li>`); }
+  });
+  if (pg.outline && wf.shown.has("ol") && pg.outline.title !== wf.olTitle) { const d = main.querySelector('[data-k="ol"] .tt'); if (d && !d.classList.contains("caret")) { d.textContent = pg.outline.title; wf.olTitle = pg.outline.title; } }
+  if (pg.seo) once("seo", `<h3>SEO CHECK<span>자체 점검 점수 (네이버 공식 점수 아님)${pg.seo.before != null ? ` · 보완 전 ${pg.seo.before}점` : ""}</span></h3><div class="seo-wrap"><div class="ring">${ringSVG(pg.seo.score)}<b><span>0</span><small>/100</small></b></div><div class="checks">${checksHTML(pg.seo.checks || [])}</div></div>`,
+    (d) => { animateRing(d); countUp($(".ring b span", d), pg.seo.score, 1200); });
+  if (r.state === "완료" && wf.post) {
+    const p = wf.post;
+    once("final", `<div class="done-msg">글이 준비되었습니다.</div><div class="sub" style="margin-bottom:12px">리서치 · 분석 · 작성 · 점검을 한 번에 끝냈습니다. 검토 후 승인하면 네이버에 직접 발행할 수 있습니다.</div>
+      <div class="pipe" style="margin-bottom:14px">${steps.map((st, i) => `${i ? `<span class="arr">→</span>` : ""}<span class="node ${st.state === "done" ? "" : "skip"}" style="animation-delay:${i * 120}ms">${st.state === "done" ? "✓ " : ""}${esc(st.label)}</span>`).join("")}</div>
+      <div class="final"><img alt="" id="wfThumb"><div><h4>${esc(p.title)}</h4><div class="sub">${esc(p.keyword)} · ${Number(p.charCount || String(p.body || "").length).toLocaleString("ko-KR")}자 · 발행 예정 ${esc(p.publishDate || "")}</div><div class="actions" style="margin-bottom:0"><button class="btn accent" id="wfView">글 보기 · 검토하기</button><button class="btn ghost" id="wfAgain">새 글 만들기</button></div></div></div>`,
+      (d) => { thumbURL(p).then((u) => { const im = $("#wfThumb"); if (im) im.src = u; }); $("#wfView").onclick = () => { const id = p.id; closeWorkflow(); openPost(id); }; $("#wfAgain").onclick = () => { closeWorkflow(); $("#engTopic").focus(); }; d.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+  }
+  if (r.state === "실패") once("fail", `<h3 style="color:var(--bad)">작업이 중단되었습니다</h3><div class="sub" style="color:var(--ink)">${esc(r.note || "")}</div><div class="actions" style="margin-bottom:0"><button class="btn accent" id="wfRetry">다시 시도</button></div>`,
+    () => { $("#wfRetry").onclick = async () => { try { const x = await api(`requests/${r.requestId}/retry`, {}); const err = await startJob(x.job); if (err) return toast(err); openWorkflow(r.requestId); } catch (e) { toast(e.message); } }; });
+  if (r.state === "취소") once("cancel", `<h3>요청이 취소되었습니다</h3>`);
+}
 
 // ---------- 설정 ----------
 let settingsCache = null;
@@ -948,6 +1190,7 @@ function renderDrawer() {
         <label>본문 <span style="font-weight:400">(## 소제목, - 목록)</span> <a href="#" id="togglePrev" style="float:right">미리보기</a></label>
         <textarea data-f="body" rows="22" ${ro ? "readonly" : ""}>${esc(p.body)}</textarea>
         <div class="preview hidden" id="prev"></div>
+        <div class="card seo-card" style="margin-top:14px" id="seoCard"></div>
         <div class="sub" style="margin-top:4px">[[사진:…]] 줄은 사진 자리입니다. 줄을 옮기면 사진 위치가 바뀌고, 미리보기에서 실제 사진을 볼 수 있습니다.</div>
         <div class="card" style="margin-top:14px" id="photoCard">
           <h2>본문 사진 (${imgs.length})</h2>
@@ -997,6 +1240,8 @@ function renderDrawer() {
   $$("#drawerIn [data-f]").forEach((el) => el.addEventListener("input", () => { if (el.dataset.f.startsWith("thumb")) drawThumb($("#thumbCv"), { ...p, ...collect() }); }));
   $("#togglePrev").onclick = (e) => { e.preventDefault(); const pv = $("#prev"); pv.innerHTML = bodyToHTML(collect().body, "preview", imgs); pv.classList.toggle("hidden"); };
   bindPhotos(p, order);
+  const seoRender = () => { const v = { ...p, ...collect() }; const r = seoCheck(v); $("#seoCard").innerHTML = `<h2>SEO 자체 점검 <span class="sub" style="font-weight:400">핵심 키워드: ${esc(r.keyword || "없음")} · 수정하면 바로 다시 계산됩니다</span></h2><div class="seo-wrap" style="margin-top:8px"><div class="ring">${ringSVG(r.score)}<b><span>${r.score}</span><small>/100</small></b></div><div class="checks">${checksHTML(r.checks)}</div></div>`; animateRing($("#seoCard")); };
+  seoRender(); let seoT; $$("#drawerIn [data-f]").forEach((el) => el.addEventListener("input", () => { clearTimeout(seoT); seoT = setTimeout(seoRender, 400); }));
   const dl = () => $("#thumbCv").toBlob((b) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `${p.id}_thumbnail.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }, "image/png");
   $("#dlPng").onclick = dl; if ($("#dlPng2")) $("#dlPng2").onclick = dl;
   if ($("#saveBtn")) $("#saveBtn").onclick = save;
