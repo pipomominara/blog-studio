@@ -33,6 +33,19 @@ async function claude({ model, system, messages, maxSearches = 0, maxFetches = 0
   if (maxFetches > 0) toolList.push({ type: "web_fetch_20250910", name: "web_fetch", max_uses: maxFetches, max_content_tokens: 30000 });
   const tools = toolList.length ? toolList : undefined;
   let msgs = messages;
+  // 실제로 검색·열람한 페이지 (모든 턴에서 모은다). 답변 인용(citations)이 없어도 어떤 사이트를 봤는지 남긴다
+  const seen = [], searchErrors = [];
+  let searchCount = 0;
+  const collect = (content) => {
+    for (const b of content || []) {
+      if (b.type === "server_tool_use" && b.name === "web_search") searchCount++;
+      if (b.type === "web_search_tool_result" || b.type === "web_fetch_tool_result") {
+        if (Array.isArray(b.content)) for (const r of b.content) { if (r.url && !seen.some((x) => x.url === r.url)) seen.push({ url: r.url, title: r.title || r.url }); }
+        else if (b.content?.url) { if (!seen.some((x) => x.url === b.content.url)) seen.push({ url: b.content.url, title: b.content.content?.title || b.content.url }); }
+        else if (b.content?.error_code) searchErrors.push(b.content.error_code);
+      }
+    }
+  };
   for (let turn = 0; turn < 5; turn++) {
     const res = await fetch(API, {
       method: "POST",
@@ -47,11 +60,14 @@ async function claude({ model, system, messages, maxSearches = 0, maxFetches = 0
     if (!res.ok) throw new Error(claudeError(res.status, await res.text()));
     const data = await res.json();
     cost?.add(model, data.usage);
+    collect(data.content);
     if (data.stop_reason === "pause_turn") { msgs = [...msgs, { role: "assistant", content: data.content }]; continue; }
     const text = data.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+    // 인용된 출처를 앞에, 검색만 하고 인용하지 않은 페이지는 뒤에 (최대 12개)
     const sources = [];
-    for (const b of data.content) for (const c of b.citations || []) if (c.url && !sources.some((s) => s.url === c.url)) sources.push({ url: c.url, title: c.title || c.url });
-    return { text, sources, stopReason: data.stop_reason };
+    for (const b of data.content) for (const c of b.citations || []) if (c.url && !sources.some((x) => x.url === c.url)) sources.push({ url: c.url, title: c.title || c.url, cited: true });
+    for (const x of seen) if (!sources.some((y) => y.url === x.url)) sources.push(x);
+    return { text, sources: sources.slice(0, 12), stopReason: data.stop_reason, searchCount, searchErrors };
   }
   throw new Error("Claude 응답이 끝나지 않았습니다");
 }
@@ -112,8 +128,14 @@ async function naverSearchData({ settings, r, posts, dupList, cost }) {
     if (!list.length) throw new Error("검색 데이터가 있는 후보 키워드를 찾지 못했습니다");
     return { kind: "트렌드", at: nowKST(), list, hasVolume: list.some((x) => x.volume != null) };
   }
-  const rows = await keywordReport({ candidates: [r.keyword], seeds: [r.keyword], minVolume: 0, max: 9, related: 8 });
-  const main = rows.find((x) => x.keyword.replace(/\s/g, "") === r.keyword.replace(/\s/g, "")) || null;
+  // "웨딩드레스, 스드메 투어 및 견적"처럼 여러 개를 한 줄에 쓴 주제는 검색어 단위로 나눠서 조회한다
+  const raw = String(r.keyword).split(/\s*(?:,|·|\/|\||및|그리고|&)\s*/).map((x) => x.trim()).filter(Boolean);
+  // "스드메 투어 및 견적" → "스드메 투어", "스드메 견적" (한 단어만 남은 조각은 앞 조각의 첫 단어를 붙여 뜻을 살린다)
+  const parts = raw.map((x, i) => (i > 0 && !/\s/.test(x) && /\s/.test(raw[i - 1]) ? `${raw[i - 1].split(/\s+/)[0]} ${x}` : x)).filter((x) => x.length >= 2).slice(0, 5);
+  const cands = [...new Set([...parts, ...(parts.length > 1 ? [] : [r.keyword])])];
+  const rows = await keywordReport({ candidates: cands, seeds: cands.slice(0, 5), minVolume: 0, max: 10, related: 6 });
+  const mine = rows.filter((x) => cands.some((c) => x.keyword.replace(/\s/g, "") === c.replace(/\s/g, "")));
+  const main = mine.sort((a, b) => (b.volume ?? b.level) - (a.volume ?? a.level))[0] || null; // 입력한 검색어 중 가장 많이 검색되는 것을 핵심 키워드로
   return { kind: "키워드", at: nowKST(), main, list: rows.filter((x) => x !== main).slice(0, 8), hasVolume: rows.some((x) => x.volume != null) };
 }
 function naverBlock(sd) {
@@ -136,9 +158,17 @@ facts는 3~6개.`;
   const user = kind === "트렌드"
     ? `오늘은 ${todayKST()}입니다. 최근 한국에서 ${settings.profile.industry || "이 회사의 업종"} 및 타깃 독자와 관련해 시의성 있는 이슈를 찾아, 아래 이미 다룬 주제와 겹치지 않는 블로그 주제 하나를 고르세요.${settings.profile.topics ? ` 소재 축: ${settings.profile.topics.replace(/\n/g, " / ")}.` : ""}\n\n[이미 다룬 주제]\n${dupList}`
     : `키워드 "${keyword}"${memo ? ` (요청 메모: ${memo})` : ""}로 블로그 글을 쓰려 합니다. 이 키워드와 관련된 최신 사실·현장 이슈를 조사하세요. 아래 이미 다룬 주제와 겹치면 다른 각도(업종·상황·질문)를 제안하세요.\n\n[이미 다룬 주제]\n${dupList}`;
-  const { text, sources } = await claude({ model: settings.researchModel, system, messages: [{ role: "user", content: naver ? `${user}\n\n${naver}` : user }], maxSearches: settings.maxSearches, maxTokens: 1500, cost });
-  const brief = extractJSON(text) || { topic: keyword || "", angle: "", why: "", facts: [], raw: text.slice(0, 1500) };
-  return { brief, sources };
+  const msg = naver ? `${user}\n\n${naver}` : user;
+  const { text, sources, searchCount, searchErrors, stopReason } = await claude({ model: settings.researchModel, system, messages: [{ role: "user", content: msg }], maxSearches: settings.maxSearches, maxTokens: 3000, cost });
+  let brief = extractJSON(text);
+  if (!brief && text.trim()) {
+    // 형식이 깨졌으면 검색 없이 한 번만 JSON으로 다시 정리 (저렴)
+    const r2 = await claude({ model: settings.researchModel, system, cost, maxTokens: 2000,
+      messages: [{ role: "user", content: msg }, { role: "assistant", content: text.slice(0, 8000) }, { role: "user", content: `${stopReason === "max_tokens" ? "응답이 잘렸습니다. " : ""}위 조사 내용을 지정된 JSON 형식의 \`\`\`json 코드블록 하나로만 다시 출력하세요. 출처 매체명은 유지하세요.` }] });
+    brief = extractJSON(r2.text);
+  }
+  brief = brief || { topic: keyword || "", angle: "", why: "", facts: [], raw: text.slice(0, 1500) };
+  return { brief, sources, searchCount, searchErrors };
 }
 
 // ①' 자료 기반 조사: 올린 파일·링크를 읽고 글쓰기에 필요한 내용을 요약
@@ -375,7 +405,7 @@ export default async (req) => {
     initProgress(r, [...(r.type !== "자료" ? ["keywords", "research"] : ["research"]), "write", ...(opts?.photos ? ["photos"] : []), "seo", "ready"]);
     await setJSON(reqKey, r);
     try {
-      let brief, sources, basis = null, searchData = null, naverNote = "", chosen = "";
+      let brief, sources, basis = null, searchData = null, naverNote = "", chosen = "", researchNote = "";
       if (r.type === "자료") {
         await step(reqKey, r, "research", "run", "올린 자료를 읽는 중");
         ({ brief, sources, basis } = await researchSources({ settings, r, dupList, cost }));
@@ -389,7 +419,8 @@ export default async (req) => {
           try {
             searchData = await naverSearchData({ settings, r, posts, dupList, cost });
             const rows = searchData.kind === "트렌드" ? searchData.list : [searchData.main, ...searchData.list].filter(Boolean);
-            await step(reqKey, r, "keywords", "done", `키워드 ${rows.length}개 분석 · ${searchData.hasVolume ? "월 검색수" : "상대 검색량"}·8주 추세`, { keywords: { rows: rows.slice(0, 8), hasVolume: searchData.hasVolume } });
+            if (!rows.length) { naverNote = "네이버 검색 데이터가 나오지 않는 주제입니다 (검색량이 매우 적거나 검색어가 너무 깁니다). 짧은 검색어로 나눠 입력하면 분석됩니다."; await step(reqKey, r, "keywords", "fail", "검색 데이터 없음 — 짧은 검색어로 나눠 입력해 보세요"); searchData = null; }
+            else await step(reqKey, r, "keywords", "done", `키워드 ${rows.length}개 분석 · ${searchData.hasVolume ? "월 검색수" : "상대 검색량"}·8주 추세`, { keywords: { rows: rows.slice(0, 8), hasVolume: searchData.hasVolume } });
           } catch (e) {
             naverNote = `네이버 검색 데이터를 가져오지 못해 웹 검색만으로 진행: ${e.message}`;
             await step(reqKey, r, "keywords", "fail", "검색 데이터를 가져오지 못해 건너뜀");
@@ -399,8 +430,13 @@ export default async (req) => {
         if (r.type === "트렌드" && opts) doSearch = opts.research || !searchData;
         if (doSearch && settings.maxSearches > 0) {
           await step(reqKey, r, "research", "run", r.type === "트렌드" ? "최근 이슈와 근거 자료를 찾는 중" : "최신 정보와 근거 자료를 찾는 중");
-          ({ brief, sources } = await research({ settings, kind: r.type, keyword: r.keyword, memo: r.memo, dupList, cost, naver: naverBlock(searchData) }));
-          await step(reqKey, r, "research", "done", `출처 ${(sources || []).length}개 분석 · 핵심 사실 ${(brief.facts || []).length}개 추출`, { sources: (sources || []).slice(0, 12), brief: { topic: brief.topic || "", angle: brief.angle || "" } });
+          const rs = await research({ settings, kind: r.type, keyword: r.keyword, memo: r.memo, dupList, cost, naver: naverBlock(searchData) });
+          ({ brief, sources } = rs);
+          const nFacts = (brief.facts || []).length, nSrc = (sources || []).length;
+          if (!nFacts && !nSrc) {
+            researchNote = `웹 리서치에서 근거 자료를 찾지 못해 일반 지식으로 작성했습니다 (검색 ${rs.searchCount}회${rs.searchErrors.length ? ` · 오류: ${rs.searchErrors.join(", ")}` : ""}). 수치·가격·업체 정보는 꼭 확인해 주세요.`;
+            await step(reqKey, r, "research", "fail", `근거 자료를 찾지 못함 (검색 ${rs.searchCount}회${rs.searchErrors.length ? ` · ${rs.searchErrors.join(", ")}` : ""}) — 일반 지식으로 진행`);
+          } else await step(reqKey, r, "research", "done", `웹 검색 ${rs.searchCount}회 · 사이트 ${nSrc}개 확인 · 핵심 사실 ${nFacts}개 추출`, { sources: (sources || []).slice(0, 12), brief: { topic: brief.topic || "", angle: brief.angle || "" } });
         } else {
           const top = searchData?.kind === "트렌드" ? searchData.list[0] : null;
           brief = top ? { topic: top.keyword, keyword: top.keyword, angle: "", why: `네이버 검색 데이터 상위 키워드 (${rowText(top)})`, facts: [] } : { topic: r.keyword, angle: r.memo || "", why: "키워드 직접 입력", facts: [] }; sources = [];
@@ -410,14 +446,14 @@ export default async (req) => {
       if (searchData?.kind === "트렌드") {
         const pick = searchData.list.find((x) => x.keyword.replace(/\s/g, "") === String(brief.keyword || "").replace(/\s/g, "")) || searchData.list[0];
         chosen = pick.keyword; searchData.chosen = chosen;
-      } else if (searchData) chosen = searchData.chosen = r.keyword;
+      } else if (searchData) chosen = searchData.chosen = searchData.main?.keyword || r.keyword;
       if (r.progress?.keywords && chosen) { r.progress.keywords.chosen = chosen; }
       const mainKw = chosen || r.keyword || brief.keyword || brief.topic || "";
       const lead = r.type === "트렌드" ? "아래 조사 요약의 주제로" : r.type === "자료" ? `사용자가 올린 자료를 요약한 아래 내용을 기반으로${r.keyword ? ` "${r.keyword}" 주제의` : ""}` : `키워드 "${r.keyword}"로`;
       const task = `${lead} 블로그 글을 쓰세요.${r.memo ? ` 요청 메모: ${r.memo}` : ""}
 ${r.type === "자료" ? "자료의 핵심 메시지를 충실히 살리되 문장은 새로 쓰고, 자료에 없는 사실은 만들지 마세요." : "조사 요약에 있는 사실만 근거로 쓰고,"} 출처를 reason에 적으세요. 이미 다룬 주제와 겹치지 않게 하세요.
 
-${briefText(brief)}${naverWriteNote(searchData, chosen)}${opts?.structure ? STRUCTURE_NOTE : ""}${opts?.seo && mainKw ? seoNote(mainKw) : ""}
+${briefText(brief)}${!(brief.facts || []).length && r.type !== "자료" ? "\n\n[주의] 조사된 사실이 없습니다. 구체적인 수치·가격·날짜·업체명·통계는 쓰지 말고, 독자가 직접 확인할 수 있게 일반적인 기준·체크리스트 위주로 쓰세요. 확인이 필요한 문장은 factCheck에 넣으세요." : ""}${naverWriteNote(searchData, chosen)}${opts?.structure ? STRUCTURE_NOTE : ""}${opts?.seo && mainKw ? seoNote(mainKw) : ""}
 
 [이미 다룬 주제]
 ${dupList}`;
@@ -455,7 +491,7 @@ ${dupList}`;
         } catch {}
       }
       await step(reqKey, r, "seo", "done", `SEO 자체 점검 ${seo.score}점${seoBefore != null ? ` (보완 전 ${seoBefore}점)` : ""}`, { seo: { score: seo.score, before: seoBefore, checks: seo.checks }, outline: { title: out.title, heads: heads(out) } });
-      const notes = [...(out.factCheck || []).map((f) => `확인 필요: ${f}`), ...lengthNotes(settings, out.thumb), ...(basis?.unreadable || []).map((u) => `읽지 못한 자료: ${u}`), ...(naverNote ? [naverNote] : []), ...(photoNote ? [photoNote] : [])];
+      const notes = [...(out.factCheck || []).map((f) => `확인 필요: ${f}`), ...lengthNotes(settings, out.thumb), ...(basis?.unreadable || []).map((u) => `읽지 못한 자료: ${u}`), ...(naverNote ? [naverNote] : []), ...(researchNote ? [researchNote] : []), ...(photoNote ? [photoNote] : [])];
       const dup = findDuplicates(out.title, posts, [], "");
       if (dup.length) notes.push(`제목이 기존 글과 비슷함: ${dup.map((d) => d.ref).join(", ")}`);
       const latest = await getJSON(reqKey);
