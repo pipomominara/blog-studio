@@ -9,6 +9,7 @@ import {
 } from "../lib/core.mjs";
 import crypto from "node:crypto";
 import { naverStatus, keywordReport, rowText, pct } from "../lib/naver.mjs";
+import { pixabayStatus, pixabaySearch, pixabayDownload } from "../lib/pixabay.mjs";
 
 const API = "https://api.anthropic.com/v1/messages";
 
@@ -255,6 +256,73 @@ async function drawImage(settings, prompt) {
 }
 const newIid = () => `I-${Date.now().toString(36)}-${crypto.randomBytes(3).toString("hex")}`;
 
+// ---------- 본문 사진 자동 넣기 (Pixabay 우선, 없으면 AI 사진) ----------
+const aiImageOn = () => !!(process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN);
+function photoSourceOf(settings, force) {
+  const want = force || settings.autoPhotoSource || "pixabay";
+  if (want === "pixabay" && pixabayStatus()) return "pixabay";
+  if (want === "ai" && aiImageOn()) return "ai";
+  return pixabayStatus() ? "pixabay" : aiImageOn() ? "ai" : null;
+}
+async function photoQueries({ settings, post, count, cost }) {
+  const hs = bodyHeadings(post.body).map((h, i) => `${i}: ${h.text}`).join("\n") || "(소제목 없음)";
+  const system = `너는 블로그 본문에 넣을 무료 스톡 사진을 고르는 에디터다. Pixabay에서 검색할 영어 검색어를 정한다.
+[관리자 사진 지침 — 분위기 참고]
+${settings.imageGuide}
+
+규칙: query는 영어 1~3단어의 일반 명사 위주(예: "home office desk", "smart speaker", "cafe latte"). 브랜드명·인물 이름·글자가 들어간 장면은 피한다. 사진끼리 서로 다른 장면이 되게 한다. alt는 실패 시 쓸 더 넓은 검색어(영어 1~2단어). caption은 한국어 사진 설명(20자 이내). after는 넣을 소제목 번호(정수, 없으면 -1). 마무리 소제목에는 넣지 않는다.
+응답은 \`\`\`json 코드블록 하나: {"images":[{"query":"...","alt":"...","caption":"...","after":0}]}`;
+  const user = `글 제목: ${post.title}\n키워드: ${post.keyword || ""}\n소제목 목록:\n${hs}\n\n본문(일부):\n${String(post.body).slice(0, 3000)}\n\n사진 ${count}장 (가능하면 서로 다른 소제목에 배치)`;
+  const { text } = await claude({ model: settings.researchModel, system, messages: [{ role: "user", content: user }], maxTokens: 1200, cost });
+  const list = (extractJSON(text)?.images || []).filter((x) => x && x.query).slice(0, count);
+  if (!list.length) throw new Error("사진 검색어를 만들지 못했습니다");
+  return list;
+}
+// body에 사진 자리를 넣고 { body, images, made, failed, source } 를 돌려준다 (저장은 호출한 쪽에서)
+async function autoPhotos({ settings, post, count, cost, by, force }) {
+  const source = photoSourceOf(settings, force);
+  if (!source) throw new Error("사진 소스가 없습니다 (Pixabay 키 또는 AI 사진 설정 필요)");
+  let body = post.body, images = [...(post.images || [])], failed = 0, lastErr = null;
+  const nh = () => bodyHeadings(body).length;
+  const place = (after) => (Number.isInteger(after) && after >= 0 && after < nh() ? after : "end");
+  if (source === "pixabay") {
+    const plans = await photoQueries({ settings, post, count, cost });
+    const used = new Set(images.map((x) => String(x.credit?.id || "")).filter(Boolean));
+    for (const plan of plans) {
+      try {
+        let rows = await pixabaySearch(plan.query, { perPage: 12 });
+        if (!rows.length && plan.alt) rows = await pixabaySearch(plan.alt, { perPage: 12 });
+        const pick = rows.find((r) => !used.has(String(r.id)));
+        if (!pick) { failed++; continue; }
+        used.add(String(pick.id));
+        const img = await pixabayDownload(pick.id);
+        const iid = newIid();
+        await setJSON(`postimg/${iid}`, { data: img.data, mediaType: img.mediaType });
+        const desc = String(plan.caption || "").slice(0, 60);
+        images.push({ iid, source: "pixabay", caption: settings.photoCredit !== false ? `${desc} (사진: Pixabay)`.trim() : desc, credit: img.credit, query: plan.query, by, at: nowKST() });
+        body = insertMarker(body, iid, place(plan.after));
+      } catch (e) { failed++; lastErr = e; }
+    }
+  } else {
+    const plans = await imagePrompts({ settings, post: { ...post, body }, count, cost });
+    let usd = 0;
+    for (const plan of plans) {
+      try {
+        const img = await drawImage(settings, plan.prompt);
+        const iid = newIid();
+        await setJSON(`postimg/${iid}`, img);
+        usd += imageUsd(settings.imageModel);
+        images.push({ iid, source: "ai", caption: String(plan.caption || "").slice(0, 80), prompt: plan.prompt, by, at: nowKST() });
+        body = insertMarker(body, iid, place(plan.after));
+      } catch (e) { failed++; lastErr = e; }
+    }
+    if (usd) { cost.usd += usd; cost.calls.push({ model: settings.imageModel, images: images.length, usd: +usd.toFixed(4) }); }
+  }
+  const made = images.length - (post.images || []).length;
+  if (!made && lastErr) throw lastErr;
+  return { body, images, made, failed, source };
+}
+
 const briefText = (b) => `[조사 요약]\n주제: ${b.topic}\n각도: ${b.angle}\n선정 이유: ${b.why}\n사실:\n${(b.facts || []).map((f) => `- ${f.fact} (${f.source})`).join("\n")}${b.raw ? `\n${b.raw}` : ""}`;
 
 async function addCost(key, cost, label) {
@@ -267,7 +335,7 @@ async function addCost(key, cost, label) {
 }
 
 // ---------- 진행 상황 기록 (화면의 '작업 진행' 패널이 2초마다 읽는다) ----------
-const STEP_LABEL = { keywords: "키워드·검색량 분석", research: "트렌드·웹 리서치", write: "AI 글 작성", seo: "SEO 점검·최적화", ready: "발행 준비 완료" };
+const STEP_LABEL = { keywords: "키워드·검색량 분석", research: "트렌드·웹 리서치", write: "AI 글 작성", photos: "본문 사진 넣기", seo: "SEO 점검·최적화", ready: "발행 준비 완료" };
 function initProgress(r, plan) {
   r.progress = { startedAt: nowKST(), steps: plan.map((id) => ({ id, label: STEP_LABEL[id], state: "wait", detail: "" })) };
 }
@@ -304,7 +372,7 @@ export default async (req) => {
     const opts = r.opts || null; // 원클릭 생성의 옵션 (없으면 기존 방식)
     const naverOn = settings.naverTrend !== false && naverStatus().datalab && (!opts || opts.keywords);
     const doSearchPlan = r.type === "트렌드" || (opts ? opts.research : (r.webSearch ?? settings.keywordSearch));
-    initProgress(r, [...(r.type !== "자료" ? ["keywords", "research"] : ["research"]), "write", "seo", "ready"]);
+    initProgress(r, [...(r.type !== "자료" ? ["keywords", "research"] : ["research"]), "write", ...(opts?.photos ? ["photos"] : []), "seo", "ready"]);
     await setJSON(reqKey, r);
     try {
       let brief, sources, basis = null, searchData = null, naverNote = "", chosen = "";
@@ -357,8 +425,22 @@ ${dupList}`;
       let out = await writePost({ settings, task, cost });
       const heads = (o) => String(o.body || "").split("\n").filter((l) => l.trim().startsWith("## ")).map((l) => l.trim().slice(3));
       await step(reqKey, r, "write", "done", `제목·소제목 ${heads(out).length}개·본문 ${String(out.body || "").length.toLocaleString("ko-KR")}자 작성`, { outline: { title: out.title, heads: heads(out) } });
-      // SEO 점검 (+ 옵션이 켜져 있고 점수가 낮으면 1회 자동 보완)
       const kwOf = (o) => (chosen && !String(o.keyword || "").replace(/\s/g, "").includes(chosen.replace(/\s/g, "")) ? `${chosen}, ${o.keyword || ""}` : o.keyword || r.keyword || "");
+      // 본문 사진 자동 넣기 (Pixabay 우선, 없으면 AI). 실패해도 글은 계속 만든다
+      let photoImages = [], photoNote = "";
+      if (opts?.photos) {
+        const src = photoSourceOf(settings);
+        if (!src) await step(reqKey, r, "photos", "skip", "사진 소스 미설정 (Pixabay 키 또는 AI 사진)");
+        else {
+          await step(reqKey, r, "photos", "run", src === "pixabay" ? "소제목에 어울리는 무료 사진을 찾는 중 (Pixabay)" : "소제목에 어울리는 사진을 만드는 중 (AI)");
+          try {
+            const ph = await autoPhotos({ settings, post: { title: out.title, keyword: kwOf(out), body: out.body, images: [] }, count: settings.autoPhotos || 3, cost, by: "Claude" });
+            out.body = ph.body; photoImages = ph.images;
+            await step(reqKey, r, "photos", "done", `${ph.source === "pixabay" ? "Pixabay 사진" : "AI 사진"} ${ph.made}장 배치${ph.failed ? ` · ${ph.failed}장 못 찾음` : ""}`, { photos: ph.images.map((x) => ({ iid: x.iid, caption: x.caption, source: x.source, user: x.credit?.user || "" })) });
+          } catch (e) { photoNote = `본문 사진을 넣지 못함: ${e.message}`; await step(reqKey, r, "photos", "fail", "사진을 넣지 못해 건너뜀"); }
+        }
+      }
+      // SEO 점검 (+ 옵션이 켜져 있고 점수가 낮으면 1회 자동 보완)
       const seoOf = (o) => seoCheck({ title: o.title, body: o.body, tags: o.tags, keyword: kwOf(o) });
       await step(reqKey, r, "seo", "run", "키워드 배치·구조·가독성 점검 중");
       let seo = seoOf(out), seoBefore = null;
@@ -367,12 +449,13 @@ ${dupList}`;
         await step(reqKey, r, "seo", "run", `점수 ${seo.score}점 — 부족한 항목을 보완하는 중`);
         try {
           const fixed = await writePost({ settings, cost, task: `아래 블로그 글을 SEO 점검 결과에 맞게 다듬으세요. 내용·사실·톤은 유지하고 부족한 항목만 고칩니다. 핵심 키워드: "${seo.keyword}"\n\n[부족한 항목]\n${fails}\n\n[현재 글 JSON]\n${JSON.stringify({ title: out.title, thumb: out.thumb, body: out.body, tags: out.tags, keyword: out.keyword, reason: out.reason, factCheck: out.factCheck })}` });
+          for (const im of photoImages) if (!String(fixed.body || "").includes(IMG_MARK(im.iid))) fixed.body = insertMarker(fixed.body, im.iid, "end");
           const s2 = seoOf(fixed);
           if (s2.score > seo.score) { seoBefore = seo.score; out = { ...fixed, reason: fixed.reason || out.reason, factCheck: fixed.factCheck || out.factCheck }; seo = s2; }
         } catch {}
       }
       await step(reqKey, r, "seo", "done", `SEO 자체 점검 ${seo.score}점${seoBefore != null ? ` (보완 전 ${seoBefore}점)` : ""}`, { seo: { score: seo.score, before: seoBefore, checks: seo.checks }, outline: { title: out.title, heads: heads(out) } });
-      const notes = [...(out.factCheck || []).map((f) => `확인 필요: ${f}`), ...lengthNotes(settings, out.thumb), ...(basis?.unreadable || []).map((u) => `읽지 못한 자료: ${u}`), ...(naverNote ? [naverNote] : [])];
+      const notes = [...(out.factCheck || []).map((f) => `확인 필요: ${f}`), ...lengthNotes(settings, out.thumb), ...(basis?.unreadable || []).map((u) => `읽지 못한 자료: ${u}`), ...(naverNote ? [naverNote] : []), ...(photoNote ? [photoNote] : [])];
       const dup = findDuplicates(out.title, posts, [], "");
       if (dup.length) notes.push(`제목이 기존 글과 비슷함: ${dup.map((d) => d.ref).join(", ")}`);
       const latest = await getJSON(reqKey);
@@ -380,7 +463,7 @@ ${dupList}`;
       const post = {
         id: r.postId, createdAt: todayKST(), keyword: chosen && !String(out.keyword || "").replace(/\s/g, "").includes(chosen.replace(/\s/g, "")) ? `${chosen}, ${out.keyword || ""}`.replace(/, $/, "") : out.keyword || r.keyword, reason: out.reason || brief.why || "",
         ...(searchData ? { searchData } : {}),
-        seo: { score: seo.score, at: nowKST() }, sources, title: out.title, ...thumbFields(settings, out.thumb), body: withCTA(out.body, settings.cta), tags: out.tags || "", images: [],
+        seo: { score: seo.score, at: nowKST() }, sources, title: out.title, ...thumbFields(settings, out.thumb), body: withCTA(out.body, settings.cta), tags: out.tags || "", images: photoImages,
         publishDate: nextPublishDate(posts), status: "초안", publishUrl: "",
         memos: notes.length ? [{ by: "Claude", at: nowKST(), text: `[자동 검증]\n${notes.join("\n")}` }] : [],
         requester: r.requester, requestId: r.requestId, approvedBy: "", version: 0, ...(basis ? { basis } : {}),
@@ -481,6 +564,31 @@ ${dupList}`;
       if (cost.usd) { cur.costUsd = +((cur.costUsd || 0) + cost.usd).toFixed(4); cur.costs = [...(cur.costs || []), { at: nowKST(), label: "실패한 사진", usd: +cost.usd.toFixed(4), calls: cost.calls }]; }
       await setJSON(key, cur);
       await logActivity("Claude", "사진 생성 실패", p.id, e.message);
+    }
+    return json({ ok: true });
+  }
+
+  if (job.kind === "pixabay") {
+    const key = `posts/${job.postId}`;
+    let p = await getJSON(key);
+    if (!p) return json({ skipped: true });
+    try {
+      const r = await autoPhotos({ settings, post: p, count: job.count, cost, by: job.by || session.name, force: "pixabay" });
+      if (!r.made) throw new Error("어울리는 사진을 찾지 못했습니다. 검색으로 직접 골라 주세요");
+      const latest = (await getJSON(key)) || p;
+      const added = r.images.filter((x) => !(latest.images || []).some((y) => y.iid === x.iid));
+      // 작업 중에 본문이 바뀌지 않았으면 계산한 위치 그대로, 바뀌었으면 끝에 넣는다
+      let body = latest.body === p.body ? r.body : latest.body;
+      if (latest.body !== p.body) for (const im of added) body = insertMarker(body, im.iid, "end");
+      Object.assign(latest, { body, images: [...(latest.images || []), ...added], imagesGenerating: false });
+      delete latest.imageError;
+      if (cost.usd) { latest.costUsd = +((latest.costUsd || 0) + cost.usd).toFixed(4); latest.costs = [...(latest.costs || []), { at: nowKST(), label: "사진 검색", usd: +cost.usd.toFixed(4), calls: cost.calls }]; }
+      await savePost(latest, "Claude", "사진 자동 넣기", `Pixabay ${r.made}장${r.failed ? ` (${r.failed}장 못 찾음)` : ""}`);
+    } catch (e) {
+      const cur = (await getJSON(key)) || p;
+      cur.imagesGenerating = false; cur.imageError = e.message.slice(0, 300);
+      await setJSON(key, cur);
+      await logActivity("Claude", "사진 자동 넣기 실패", p.id, e.message);
     }
     return json({ ok: true });
   }

@@ -6,6 +6,7 @@ import {
   normalizeProfile, publicBrand, normalizeThumbFormat, IMAGE_MODELS, insertMarker, removeMarker, markersIn,
 } from "../lib/core.mjs";
 import { naverStatus, keywordReport } from "../lib/naver.mjs";
+import { pixabayStatus, pixabaySearch, pixabayDownload } from "../lib/pixabay.mjs";
 
 export const config = { path: ["/api/*"] };
 
@@ -63,7 +64,7 @@ export default async (req) => {
       const [posts, requests, bgMeta, settings] = await Promise.all([listJSON("posts/"), listJSON("requests/"), getJSON("assets/thumb-bg-meta"), getSettings()]);
       return json({
         me: who, role: admin ? "admin" : "member", adminPasswordSet: !!(process.env.ADMIN_PASSWORD || "").trim(), keywordSearchDefault: settings.keywordSearch !== false && settings.maxSearches > 0,
-        brand: publicBrand(settings), naver: { ...naverStatus(), on: settings.naverTrend !== false }, thumbFormat: settings.thumbFormat, imageEnabled: !!(process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN), hasThumbBg: !!bgMeta, thumbBgVer: bgMeta?.at ? `${bgMeta.at}-${bgMeta.n || 0}` : "",
+        brand: publicBrand(settings), naver: { ...naverStatus(), on: settings.naverTrend !== false }, thumbFormat: settings.thumbFormat, imageEnabled: !!(process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN), pixabayEnabled: pixabayStatus(), hasThumbBg: !!bgMeta, thumbBgVer: bgMeta?.at ? `${bgMeta.at}-${bgMeta.n || 0}` : "",
         posts: posts.map((p) => outPost(summary(p))).sort((a, b) => b.id.localeCompare(a.id)),
         requests: requests.filter((r) => ["대기", "작성중", "실패"].includes(r.state)).sort((a, b) => b.requestedAt.localeCompare(a.requestedAt))
           .map(({ costUsd, costs, ...r }) => (admin ? { ...r, costUsd, costs } : { ...r, note: pubText(r.note) })),
@@ -127,7 +128,7 @@ export default async (req) => {
       const keyword = String(body.keyword || "").trim().slice(0, 100);
       // 원클릭 생성: 주제가 있으면 키워드 글, 비어 있으면 트렌드 글. 옵션 4가지를 함께 받는다
       const oneClick = body.oneClick === true;
-      const opts = oneClick ? { research: body.opts?.research !== false, keywords: body.opts?.keywords !== false, seo: body.opts?.seo !== false, structure: body.opts?.structure !== false } : null;
+      const opts = oneClick ? { research: body.opts?.research !== false, keywords: body.opts?.keywords !== false, seo: body.opts?.seo !== false, structure: body.opts?.structure !== false, photos: body.opts?.photos === true } : null;
       const type = oneClick ? (keyword ? "키워드" : "트렌드") : body.type === "키워드" ? "키워드" : body.type === "자료" ? "자료" : "트렌드";
       if (oneClick && !keyword && !opts.research && !opts.keywords) return json({ error: "주제를 비워 두려면 '트렌드·웹 리서치'나 '키워드 분석' 중 하나는 켜 주세요" }, 400);
       const memo = String(body.memo || "").trim().slice(0, 500);
@@ -222,6 +223,37 @@ export default async (req) => {
       await logActivity(who, "사진 생성 요청", p.id, `${replace ? "사진 다시 만들기" : `${count}장`}${direction ? ` · ${direction}` : ""}`);
       return json({ ok: true, post: outPost(p), job: { kind: "images", postId: p.id, count: replace ? 1 : count, direction, pos, replace, by: who } });
     }
+    // ----- Pixabay 무료 사진 -----
+    if (route === "pixabay/search" && method === "POST") {
+      try { return json({ ok: true, rows: await pixabaySearch(body.q, { page: Math.max(1, Math.min(10, +body.page || 1)) }) }); }
+      catch (e) { return json({ error: e.message }, 400); }
+    }
+    if ((m = route.match(/^posts\/([\w-]+)\/images\/(pixabay|pixabay-auto)$/)) && method === "POST") {
+      const p = await getJSON(`posts/${m[1]}`);
+      if (!p) return json({ error: "글을 찾을 수 없습니다" }, 404);
+      if (p.status === "발행완료") return json({ error: "발행완료 글은 사진을 바꿀 수 없습니다" }, 409);
+      if (p.rewriting || imgBusy(p)) return json({ error: "다른 작업이 진행 중입니다. 잠시 후 시도해 주세요" }, 409);
+      if (!pixabayStatus()) return json({ error: "Pixabay가 아직 설정되지 않았습니다. 관리자에게 문의해 주세요" }, 400);
+      if (m[2] === "pixabay-auto") {
+        const count = Math.max(1, Math.min(5, parseInt(body.count, 10) || 3));
+        p.imagesGenerating = true; p.imagesGeneratingAt = Date.now(); delete p.imageError; await setJSON(`posts/${p.id}`, p);
+        await logActivity(who, "사진 자동 넣기 요청", p.id, `Pixabay ${count}장`);
+        return json({ ok: true, post: outPost(p), job: { kind: "pixabay", postId: p.id, count, by: who } });
+      }
+      if ((p.images || []).some((x) => x.credit?.id && String(x.credit.id) === String(body.id))) return json({ error: "이미 이 글에 들어간 사진입니다" }, 409);
+      let img;
+      try { img = await pixabayDownload(body.id); } catch (e) { return json({ error: e.message }, 502); }
+      const settings = await getSettings();
+      const iid = `I-${Date.now().toString(36)}-${crypto.randomBytes(3).toString("hex")}`;
+      await setJSON(`postimg/${iid}`, { data: img.data, mediaType: img.mediaType });
+      const desc = String(body.caption || "").trim().slice(0, 60);
+      const caption = settings.photoCredit !== false ? `${desc ? `${desc} ` : ""}(사진: Pixabay)`.trim() : desc;
+      const pos = body.pos === "top" || body.pos === "end" ? body.pos : Number.isInteger(+body.pos) && body.pos !== "" ? +body.pos : "end";
+      p.images = [...(p.images || []), { iid, source: "pixabay", caption, credit: img.credit, by: who, at: nowKST() }];
+      p.body = insertMarker(p.body, iid, pos);
+      await savePost(p, who, "사진 추가", `Pixabay 사진 (${img.credit.user})`);
+      return json({ ok: true, post: outPost(p) });
+    }
     if ((m = route.match(/^posts\/([\w-]+)\/images\/failed$/)) && method === "POST") {
       const p = await getJSON(`posts/${m[1]}`);
       if (p?.imagesGenerating) { p.imagesGenerating = false; p.imageError = `작업을 시작하지 못했습니다 (${String(body.reason || "").slice(0, 100)})`; await setJSON(`posts/${p.id}`, p); }
@@ -309,12 +341,15 @@ export default async (req) => {
     }
 
     // ----- 설정 -----
-    if (route === "settings" && method === "GET") return json({ settings: await getSettings(), defaults: { ...DEFAULT_SETTINGS, thumbFormat: normalizeThumbFormat({}) }, imageModels: IMAGE_MODELS, imageEnabled: !!(process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN) });
+    if (route === "settings" && method === "GET") return json({ settings: await getSettings(), defaults: { ...DEFAULT_SETTINGS, thumbFormat: normalizeThumbFormat({}) }, imageModels: IMAGE_MODELS, imageEnabled: !!(process.env.CF_ACCOUNT_ID && process.env.CF_API_TOKEN), pixabayEnabled: pixabayStatus() });
     if (route === "settings" && method === "POST") {
       const cur = await getSettings();
       const next = { ...cur };
       for (const k of ["model", "researchModel", "cta", "coveredTopics", "rules", "imageModel", "imageGuide"]) if (typeof body[k] === "string") next[k] = body[k].slice(0, 20000);
       if (!IMAGE_MODELS[next.imageModel]) next.imageModel = cur.imageModel;
+      if (body.autoPhotos !== undefined) next.autoPhotos = Math.max(1, Math.min(5, parseInt(body.autoPhotos, 10) || 3));
+      if (["pixabay", "ai"].includes(body.autoPhotoSource)) next.autoPhotoSource = body.autoPhotoSource;
+      if (typeof body.photoCredit === "boolean") next.photoCredit = body.photoCredit;
       if (body.imageWidth !== undefined) next.imageWidth = Math.max(256, Math.min(2048, parseInt(body.imageWidth, 10) || 1344));
       if (body.imageHeight !== undefined) next.imageHeight = Math.max(256, Math.min(2048, parseInt(body.imageHeight, 10) || 768));
       if (body.thumbFormat && typeof body.thumbFormat === "object") next.thumbFormat = normalizeThumbFormat(body.thumbFormat);

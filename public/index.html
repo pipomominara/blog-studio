@@ -95,7 +95,8 @@ canvas.thumb{width:100%;aspect-ratio:1;border-radius:10px;display:block;backgrou
 table.vol{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}table.vol th{font-weight:500;color:var(--muted);text-align:left;padding:3px 4px;border-bottom:1px solid var(--line)}table.vol td{padding:4px;border-bottom:1px solid var(--line)}table.vol td.n{text-align:right;white-space:nowrap}table.vol tr.pick td{background:#eef9ee;font-weight:700}
 .up{color:#106b10}.down{color:var(--bad)}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:16px}.set .full{grid-column:1/-1}
-@media (max-width:820px){.req,.dgrid,.set,.srcgrid,.fmtgrid{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.tl-item{grid-template-columns:44px 1fr;}.tl-item .who,.tl-item .act{grid-column:2}header{padding:0 12px;gap:8px}header .me span{display:none}}
+.req>*,.set>*,.dgrid>*,.srcgrid>*,.fmtgrid>*,.grid4>*{min-width:0}
+@media (max-width:820px){.req,.req.req2,.dgrid,.set,.srcgrid,.fmtgrid{grid-template-columns:1fr}.grid4{grid-template-columns:1fr 1fr}.filters{grid-template-columns:1fr 1fr}.tl-item{grid-template-columns:44px 1fr;}.tl-item .who,.tl-item .act{grid-column:2}header{padding:0 12px;gap:8px}header .me span{display:none}}
 /* ===== 프리미엄 다크 테마 (v2) ===== */
 :root{--bg:#0b1020;--panel:#121a2e;--panel2:#18223a;--ink:#e8ecf6;--muted:#8e98b3;--line:#253150;--accent:#4d8dff;--accent2:#8b5cf6;--blue:#7aa7ff;--ok:#34d399;--warn:#f59e0b;--bad:#f87171;--glow:0 0 0 1px rgba(77,141,255,.35),0 8px 30px rgba(77,141,255,.25)}
 body{background:radial-gradient(1200px 600px at 80% -10%,rgba(139,92,246,.12),transparent 60%),radial-gradient(900px 500px at -10% 10%,rgba(77,141,255,.10),transparent 60%),var(--bg);background-attachment:fixed}
@@ -172,6 +173,23 @@ details.more{margin:0 0 22px}details.more>summary{cursor:pointer;color:var(--mut
 .final h4{margin:0 0 6px;font-size:17px}.done-msg{font-size:22px;font-weight:800;margin:4px 0 2px;background:linear-gradient(90deg,#fff,var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
 .seo-card .checks{grid-template-columns:1fr}
 @media (max-width:820px){.wf-body{grid-template-columns:1fr;padding:14px}.wf-steps{position:static}.wf-head{padding:12px 14px;flex-wrap:wrap}.wf-head h2{font-size:15px;flex:1 1 100%}.wf{padding:8px}.eng-input{flex-direction:column}.btn-glow{padding:13px}.final{grid-template-columns:1fr}.checks{grid-template-columns:1fr}.engine{padding:20px 16px}}
+.pxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;margin-top:8px;max-height:300px;overflow:auto}
+.pxgrid button{padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:#0e1527;aspect-ratio:4/3;cursor:pointer}.pxgrid button img{width:100%;height:100%;object-fit:cover;display:block}
+.pxgrid button.on{border-color:var(--accent);box-shadow:var(--glow)}.pxgrid button:disabled{opacity:.35}
+.phs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.phs figure{margin:0;animation:rise .4s ease both}.phs img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:10px;display:block;background:#0e1527}.phs figcaption{font-size:11px;color:var(--muted);margin-top:4px}
+/* 모바일 정리 */
+@media (max-width:820px){
+  header{flex-wrap:wrap;height:auto;padding:8px 12px 0;gap:6px 10px}header #hdrName{flex:1}header nav{order:3;flex:1 1 100%;margin:0 -4px}header nav button{padding:9px 10px 11px}
+  .tl-item>span:last-child{grid-column:2;word-break:break-all}
+  #aTable,#aTable tbody{display:block}#aTable tr:has(th){display:none}
+  #aTable tr.click{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+  #aTable tr.click td{padding:0;border:0}#aTable tr.click td:nth-child(1){font-size:12px;color:var(--muted)}
+  #aTable tr.click td:nth-child(3),#aTable tr.click td:nth-child(4),#aTable tr.click td:nth-child(7),#aTable tr.click td:nth-child(8){grid-column:1/-1}
+  #aTable tr.click td:nth-child(5),#aTable tr.click td:nth-child(6){display:none}
+  .set .row>div{flex:1 1 100%!important;min-width:0!important}
+  main{padding:16px 12px 70px}.drawer .in{padding:14px 12px 50px}.card{padding:15px}
+  .engine h1{font-size:22px}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
 </style>
 </head>
@@ -207,6 +225,7 @@ details.more{margin:0 0 22px}details.more>summary{cursor:pointer;color:var(--mut
         <label class="chip on" data-opt="keywords"><input type="checkbox" checked><span class="box"></span>키워드 검색량 분석</label>
         <label class="chip on" data-opt="seo"><input type="checkbox" checked><span class="box"></span>SEO 최적화</label>
         <label class="chip on" data-opt="structure"><input type="checkbox" checked><span class="box"></span>구조 최적화</label>
+        <label class="chip" data-opt="photos"><input type="checkbox"><span class="box"></span>본문 사진 자동 넣기</label>
       </div>
       <div class="sub" id="engNote" style="margin-top:10px"></div>
       <div id="engDup" class="dup hidden"></div>
@@ -368,6 +387,16 @@ details.more{margin:0 0 22px}details.more>summary{cursor:pointer;color:var(--mut
           </div>
           <div><div class="sub">미리보기 (저장 전)</div><canvas class="thumb" id="fmtPreview" width="1080" height="1080"></canvas></div>
         </div>
+      </div>
+      <div class="card full">
+        <h2>무료 사진 (Pixabay) · 본문 사진 자동 넣기</h2>
+        <p>글 상세의 '무료 사진 찾기'와 원클릭 생성의 '본문 사진 자동 넣기'에 쓰입니다. <span id="pxEnv"></span></p>
+        <div class="grid4">
+          <div><label>자동 넣기 사진 소스</label><select id="sPhSrc"><option value="pixabay">Pixabay 무료 사진 우선</option><option value="ai">AI 생성 사진 우선</option></select></div>
+          <div><label>자동으로 넣을 장수</label><select id="sPhN"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+          <div style="grid-column:span 2"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);margin-top:30px"><input type="checkbox" id="sPhCredit" style="width:auto"> Pixabay 사진 설명에 "(사진: Pixabay)" 출처 표기</label></div>
+        </div>
+        <div class="actions"><button class="btn" id="sPhSave">저장</button></div>
       </div>
       <div class="card full">
         <h2>AI 사진</h2>
@@ -858,12 +887,16 @@ function seoCheck(p) {
 
 // ---------- AI 콘텐츠 엔진 (원클릭 생성 + 작업 진행) ----------
 const engOpts = () => Object.fromEntries($$(".eng-opts .chip").map((c) => [c.dataset.opt, c.classList.contains("on")]));
-$$(".eng-opts .chip").forEach((c) => c.addEventListener("click", (e) => { e.preventDefault(); if (c.classList.contains("dis")) return toast("네이버 검색 데이터가 설정되지 않아 사용할 수 없습니다"); c.classList.toggle("on"); engHint(); }));
+$$(".eng-opts .chip").forEach((c) => c.addEventListener("click", (e) => { e.preventDefault(); if (c.classList.contains("dis")) return toast(c.dataset.opt === "photos" ? "Pixabay 키나 AI 사진이 설정되지 않아 사용할 수 없습니다" : "네이버 검색 데이터가 설정되지 않아 사용할 수 없습니다"); c.classList.toggle("on"); engHint(); }));
 function engHint() {
   const nv = state.naver || {}, kwChip = $('.chip[data-opt="keywords"]');
   if (kwChip) { kwChip.classList.toggle("dis", !nv.datalab); if (!nv.datalab) kwChip.classList.remove("on"); }
+  const phChip = $('.chip[data-opt="photos"]'), phOk = !!(state.pixabayEnabled || state.imageEnabled);
+  if (phChip) { phChip.classList.toggle("dis", !phOk); if (!phOk) phChip.classList.remove("on"); else if (!engHint.inited) phChip.classList.add("on"); }
+  if (state.loaded) engHint.inited = true;
   const o = engOpts(), topic = $("#engTopic").value.trim();
-  $("#engNote").textContent = topic ? `"${topic}"${o.keywords ? " 검색량·연관 검색어를 분석하고" : ""}${o.research ? " 최신 자료를 조사해" : ""} 글을 씁니다.` : o.keywords || o.research ? `주제를 비워 두면 ${o.keywords ? "검색량이 높고 상승 중인 키워드" : "최근 화제가 된 이슈"}에서 아직 다루지 않은 주제를 골라 씁니다.` : "주제를 비워 두려면 리서치나 키워드 분석 중 하나를 켜 주세요.";
+  const phTxt = o.photos ? ` 본문 사진은 ${state.pixabayEnabled ? "Pixabay 무료 사진" : "AI 사진"}으로 자동으로 넣습니다.` : "";
+  $("#engNote").textContent = (topic ? `"${topic}"${o.keywords ? " 검색량·연관 검색어를 분석하고" : ""}${o.research ? " 최신 자료를 조사해" : ""} 글을 씁니다.` : o.keywords || o.research ? `주제를 비워 두면 ${o.keywords ? "검색량이 높고 상승 중인 키워드" : "최근 화제가 된 이슈"}에서 아직 다루지 않은 주제를 골라 씁니다.` : "주제를 비워 두려면 리서치나 키워드 분석 중 하나를 켜 주세요.") + phTxt;
 }
 $("#engTopic").addEventListener("input", engHint);
 $("#engTopic").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#engGo").click(); });
@@ -944,6 +977,7 @@ function renderWorkflow() {
     for (const [i, h] of (pg.outline.heads || []).entries()) { await new Promise((ok) => setTimeout(ok, 160)); $("ol", d).insertAdjacentHTML("beforeend", `<li>${esc(h)}</li>`); }
   });
   if (pg.outline && wf.shown.has("ol") && pg.outline.title !== wf.olTitle) { const d = main.querySelector('[data-k="ol"] .tt'); if (d && !d.classList.contains("caret")) { d.textContent = pg.outline.title; wf.olTitle = pg.outline.title; } }
+  if (pg.photos?.length) once("ph", `<h3>PHOTOS<span>${pg.photos.length}장 배치${pg.photos[0].source === "pixabay" ? " · 사진 제공 Pixabay" : " · AI 생성"}</span></h3><div class="phs">${pg.photos.map((x, i) => `<figure style="animation-delay:${i * 120}ms"><img src="${imgSrc(x.iid)}" alt=""><figcaption>${esc(x.caption || "")}${x.user ? ` · ${esc(x.user)}` : ""}</figcaption></figure>`).join("")}</div>`);
   if (pg.seo) once("seo", `<h3>SEO CHECK<span>자체 점검 점수 (네이버 공식 점수 아님)${pg.seo.before != null ? ` · 보완 전 ${pg.seo.before}점` : ""}</span></h3><div class="seo-wrap"><div class="ring">${ringSVG(pg.seo.score)}<b><span>0</span><small>/100</small></b></div><div class="checks">${checksHTML(pg.seo.checks || [])}</div></div>`,
     (d) => { animateRing(d); countUp($(".ring b span", d), pg.seo.score, 1200); });
   if (r.state === "완료" && wf.post) {
@@ -973,7 +1007,7 @@ async function loadSettings() {
     const pf = r.settings.profile || {};
     for (const [id, k] of PF_FIELDS) $("#" + id).value = pf[k] ?? "";
     $("#pfWarn").textContent = pf.company ? "" : "회사·브랜드명이 비어 있습니다 — 먼저 프로필을 채워 주세요.";
-    fillNaverSettings(r.settings);
+    fillNaverSettings(r.settings); fillPhotoSettings(r);
     // 썸네일 형식
     fmtEdit = JSON.parse(JSON.stringify(r.settings.thumbFormat || DEF_FMT)); renderFmt();
     // AI 사진
@@ -1031,6 +1065,11 @@ async function naverCheck(keywords, out, btn) {
 $("#kwVol").onclick = () => naverCheck($("#kw").value, $("#kwVolBox"), $("#kwVol"));
 $("#nvTest").onclick = () => naverCheck($("#nvTestKw").value, $("#nvTestOut"), $("#nvTest"));
 $("#nvSave").onclick = async () => { try { await api("settings", { naverTrend: $("#nvOn").checked, naverCandidates: +$("#nvCand").value, naverMinVolume: +$("#nvMin").value }); await load(); toast("네이버 검색 데이터 설정을 저장했습니다"); } catch (e) { toast(e.message); } };
+$("#sPhSave").onclick = async () => { try { await api("settings", { autoPhotoSource: $("#sPhSrc").value, autoPhotos: +$("#sPhN").value, photoCredit: $("#sPhCredit").checked }); toast("사진 설정을 저장했습니다"); } catch (e) { toast(e.message); } };
+function fillPhotoSettings(r) {
+  $("#pxEnv").innerHTML = r.pixabayEnabled ? `<b class="up">Pixabay 연결됨</b>` : `<b class="down">Pixabay 미설정</b> — Netlify 환경변수 PIXABAY_API_KEY를 추가하고 재배포하세요 (pixabay.com/api/docs 에서 무료 발급). 없으면 AI 사진으로 대신합니다.`;
+  $("#sPhSrc").value = r.settings.autoPhotoSource || "pixabay"; $("#sPhN").value = String(r.settings.autoPhotos || 3); $("#sPhCredit").checked = r.settings.photoCredit !== false;
+}
 function fillNaverSettings(st) {
   const nv = state.naver || {};
   $("#nvStatus").innerHTML = `검색어트렌드(추세): ${nv.datalab ? `<b class="up">연결됨</b>` : `<b class="down">미설정</b> — 환경변수 NAVER_CLIENT_ID, NAVER_CLIENT_SECRET (NAVER API HUB)`} · 검색광고(월 검색수·연관어, 선택): ${nv.searchad ? `<b class="up">연결됨</b>` : `<b>미설정</b> — NAVER_AD_API_KEY, NAVER_AD_SECRET, NAVER_AD_CUSTOMER_ID`}`;
@@ -1198,12 +1237,19 @@ function renderDrawer() {
           ${p.imageError ? `<div class="dup" style="margin:0 0 8px">마지막 사진 생성 실패: ${esc(p.imageError)}</div>` : ""}
           ${imgs.map((im) => { const n = order.indexOf(im.iid) + 1; return `<div class="pimg" data-iid="${esc(im.iid)}">
             <a href="${imgSrc(im.iid)}" target="_blank" rel="noopener"><img src="${imgSrc(im.iid)}" alt="" loading="lazy"></a>
-            <div><div class="sub">${n ? `<b>사진 ${n}</b>` : `<b style="color:var(--warn)">본문에 없음</b>`} · ${im.source === "ai" ? "AI 생성" : "업로드"} · ${esc(im.by || "")} ${esc(im.at || "")}</div>
+            <div><div class="sub">${n ? `<b>사진 ${n}</b>` : `<b style="color:var(--warn)">본문에 없음</b>`} · ${im.source === "ai" ? "AI 생성" : im.source === "pixabay" ? `<a href="${esc(im.credit?.page || "https://pixabay.com")}" target="_blank" rel="noopener">Pixabay · ${esc(im.credit?.user || "")}</a>` : "업로드"} · ${esc(im.by || "")} ${esc(im.at || "")}</div>
               <input class="pcap" value="${esc(im.caption || "")}" placeholder="사진 설명 (선택)" maxlength="80" ${canImg ? "" : "readonly"}>
               <div class="row">${canImg ? `<select class="ppos" style="flex:1;min-width:130px">${posOpts(`<option value="">위치 옮기기…</option>`)}</select><button class="btn ghost sm" data-pa="save">적용</button>${im.source === "ai" && state.imageEnabled ? `<button class="btn ghost sm" data-pa="redo">다시 만들기</button>` : ""}` : ""}
                 <button class="btn ghost sm" data-pa="dl">다운로드</button>${canImg ? `<button class="btn ghost sm" data-pa="del" style="color:var(--bad)">삭제</button>` : ""}</div></div></div>`; }).join("") || `<p style="margin:0">아직 사진이 없습니다. 직접 올리거나 AI로 만들어 본문에 넣어 보세요.</p>`}
           ${canImg ? `
-          <div class="seg"><button id="segUp" class="on">내 사진 올리기</button><button id="segAi">AI로 만들기</button></div>
+          <div class="seg"><button id="segUp" class="on">내 사진 올리기</button><button id="segPx">무료 사진 찾기</button><button id="segAi">AI로 만들기</button></div>
+          <div id="panePx" class="hidden">
+            ${state.pixabayEnabled ? `<div class="row"><input id="pxQ" placeholder="검색어 (영어가 결과가 많아요 — 예: home office, cafe)" maxlength="100"><button class="btn" id="pxGo">검색</button></div>
+            <div class="pxgrid" id="pxGrid"></div>
+            <div class="row" style="margin-top:8px"><select id="pxPos" style="flex:1;min-width:140px">${posOpts("")}</select><input id="pxCap" placeholder="사진 설명 (선택)" maxlength="60" style="flex:1"><button class="btn accent" id="pxAdd" disabled>본문에 넣기</button></div>
+            <div class="row" style="margin-top:8px"><select id="pxAutoN" style="flex:0 0 90px"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select><button class="btn ghost" id="pxAuto">소제목마다 어울리는 사진 자동으로 넣기</button></div>
+            <div class="sub" style="margin-top:6px">사진 제공: <a href="https://pixabay.com/" target="_blank" rel="noopener">Pixabay</a> — 상업적 이용 무료. 사진 속 브랜드 로고나 알아볼 수 있는 인물을 광고처럼 쓰지 마세요. AI로 만든 이미지가 섞여 있을 수 있으니 골라 주세요.</div>` : `<p style="margin:0">무료 사진 검색(Pixabay)이 아직 설정되지 않았습니다. 관리자에게 문의해 주세요.</p>`}
+          </div>
           <div id="paneUp">
             <div class="row"><input type="file" id="pFile" accept="image/png,image/jpeg,image/webp,image/gif" multiple style="flex:2"><select id="pUpPos" style="flex:1;min-width:140px">${posOpts("")}</select></div>
             <div class="row" style="margin-top:6px"><input id="pUpCap" placeholder="사진 설명 (선택)" maxlength="80"><button class="btn" id="pUpBtn">본문에 넣기</button></div>
@@ -1281,8 +1327,24 @@ function bindPhotos(p, order) {
   const refresh = async () => { await openPost(p.id); load(); };
   const run = async (btn, fn) => { if (btn) btn.disabled = true; try { await saveIfDirty(); await fn(); } catch (e) { toast(e.message); if (btn) btn.disabled = false; } };
   if ($("#segUp")) {
-    const seg = (ai) => { $("#segUp").classList.toggle("on", !ai); $("#segAi").classList.toggle("on", ai); $("#paneUp").classList.toggle("hidden", ai); $("#paneAi").classList.toggle("hidden", !ai); };
-    $("#segUp").onclick = () => seg(false); $("#segAi").onclick = () => seg(true);
+    const seg = (k) => { for (const [b, pn] of [["segUp", "paneUp"], ["segPx", "panePx"], ["segAi", "paneAi"]]) { $("#" + b).classList.toggle("on", b === k); $("#" + pn).classList.toggle("hidden", b !== k); } };
+    $("#segUp").onclick = () => seg("segUp"); $("#segAi").onclick = () => seg("segAi"); $("#segPx").onclick = () => { seg("segPx"); if ($("#pxQ") && !$("#pxQ").value) { $("#pxQ").value = String(p.keyword || "").split(",")[0].trim(); $("#pxGo").click(); } };
+    if ($("#pxGo")) {
+      let picked = null; const used = new Set((p.images || []).map((x) => String(x.credit?.id || "")));
+      $("#pxPos").value = "end";
+      const search = async () => {
+        const q = $("#pxQ").value.trim(); if (!q) return toast("검색어를 입력해 주세요");
+        $("#pxGrid").innerHTML = `<div class="sub"><span class="spin"></span>검색 중…</div>`; picked = null; $("#pxAdd").disabled = true;
+        try {
+          const r = await api("pixabay/search", { q });
+          $("#pxGrid").innerHTML = r.rows.length ? r.rows.map((x) => `<button data-px="${x.id}" title="${esc(x.tags)} · ${esc(x.user)}" ${used.has(String(x.id)) ? "disabled" : ""}><img src="${esc(x.preview)}" alt="" loading="lazy"></button>`).join("") : `<div class="sub">결과가 없습니다. 영어로 바꾸거나 더 넓은 단어로 검색해 보세요.</div>`;
+          $$("#pxGrid [data-px]").forEach((b) => (b.onclick = () => { $$("#pxGrid [data-px]").forEach((x) => x.classList.remove("on")); b.classList.add("on"); picked = b.dataset.px; $("#pxAdd").disabled = false; }));
+        } catch (e) { $("#pxGrid").innerHTML = `<div class="sub" style="color:var(--bad)">${esc(e.message)}</div>`; }
+      };
+      $("#pxGo").onclick = search; $("#pxQ").addEventListener("keydown", (e) => { if (e.key === "Enter") search(); });
+      $("#pxAdd").onclick = () => run($("#pxAdd"), async () => { if (!picked) throw new Error("사진을 골라 주세요"); await api(`posts/${p.id}/images/pixabay`, { id: picked, pos: $("#pxPos").value, caption: $("#pxCap").value }); toast("사진을 본문에 넣었습니다"); await refresh(); });
+      $("#pxAuto").onclick = () => run($("#pxAuto"), async () => { const r = await api(`posts/${p.id}/images/pixabay-auto`, { count: +$("#pxAutoN").value }); toast((await startImageJob(r.job, p.id)) || "어울리는 사진을 찾는 중입니다 (30초~1분)"); await refresh(); });
+    }
     $("#pUpPos").value = "end";
     $("#pUpBtn").onclick = () => run($("#pUpBtn"), async () => {
       const files = [...$("#pFile").files]; if (!files.length) throw new Error("올릴 사진을 선택해 주세요");
